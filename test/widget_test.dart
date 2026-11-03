@@ -1,5 +1,7 @@
 import 'package:eventhub_tunisie/main.dart';
 import 'package:eventhub_tunisie/providers/app_providers.dart';
+import 'package:eventhub_tunisie/views/organizer/organizer_pages.dart'
+    show CreateEventPage;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -157,5 +159,49 @@ void main() {
 
     expect(counter(), isNot(countryWide));
     expect(find.textContaining('Pincez pour zoomer'), findsOneWidget);
+  });
+
+  testWidgets('the creation form pins the venue with the map picker', (
+    tester,
+  ) async {
+    await bootApp(tester);
+
+    await tapAt(tester, find.text('Créer un compte'));
+    await tapAt(tester, find.text('Organisateur'));
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Ex: Yassine Ben Salem'),
+      'Amel Trabelsi',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'nom@exemple.tn'),
+      'amel@eventhub.tn',
+    );
+    final passwords = find.widgetWithText(TextFormField, '••••••••');
+    await tester.enterText(passwords.first, 'eventhub2026');
+    await tester.enterText(passwords.last, 'eventhub2026');
+    await tapAt(tester, find.textContaining("J'accepte les"));
+    await tapAt(tester, find.text("S'inscrire"));
+
+    await tapAt(tester, find.widgetWithText(FloatingActionButton, 'Créer'));
+
+    final geoRow = find.text('Géolocaliser sur la carte');
+    final form = find.descendant(
+      of: find.byType(CreateEventPage),
+      matching: find.byType(ListView),
+    );
+    await tester.dragUntilVisible(geoRow, form, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(geoRow, findsOneWidget);
+
+    await tapAt(tester, geoRow);
+    expect(find.text("Emplacement de l'événement"), findsOneWidget);
+
+    final mapRect = tester.getRect(find.byType(InteractiveViewer));
+    await tester.tapAt(Offset(mapRect.center.dx, mapRect.bottom - 40));
+    await tester.pumpAndSettle();
+    await tapAt(tester, find.text('Valider le lieu'));
+
+    expect(find.text('Géolocaliser sur la carte'), findsNothing);
+    expect(find.textContaining('Lat '), findsOneWidget);
   });
 }

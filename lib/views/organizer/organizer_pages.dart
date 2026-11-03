@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../../providers/app_providers.dart';
 import '../../main.dart';
 import '../../models/models.dart';
+import '../../services/services.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/map_picker.dart';
 import '../shell/main_shell.dart' show ShellScope, goTab;
 import '../../widgets/page_header.dart';
 
@@ -563,6 +565,7 @@ class _CreateEventScreenState extends State<CreateEventPage> {
   );
   late bool _free = widget.editing?.isFree ?? false;
   late bool _instantValidation = true;
+  late GeoPoint? _point = widget.editing?.point;
   late bool _bannerPicked = widget.editing != null;
   bool _publishing = false;
 
@@ -622,6 +625,7 @@ class _CreateEventScreenState extends State<CreateEventPage> {
           capacity: capacity,
           description: _description.text.trim(),
           onSale: _instantValidation,
+          point: _point,
         );
       } else {
         state.events.updateEvent(
@@ -635,6 +639,7 @@ class _CreateEventScreenState extends State<CreateEventPage> {
             timeLabel: timeLabel(_dateTime),
             price: price,
             capacity: capacity,
+            point: _point ?? pointForCity(_city),
             description: _description.text.trim(),
           ),
         );
@@ -809,7 +814,10 @@ class _CreateEventScreenState extends State<CreateEventPage> {
                     children: [
                       for (final city in kCities.take(6))
                         GestureDetector(
-                          onTap: () => setState(() => _city = city.name),
+                          onTap: () => setState(() {
+                            _city = city.name;
+                            _point = null;
+                          }),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 160),
                             padding: const EdgeInsets.symmetric(
@@ -857,6 +865,19 @@ class _CreateEventScreenState extends State<CreateEventPage> {
                           ),
                         ),
                     ],
+                  ),
+                  const SizedBox(height: 10),
+                  _GeoLocationRow(
+                    city: _city,
+                    point: _point,
+                    onPick: () async {
+                      final picked = await MapPicker.show(
+                        context,
+                        initial: _point ?? pointForCity(_city),
+                      );
+                      if (!mounted || picked == null) return;
+                      setState(() => _point = picked);
+                    },
                   ),
                   const SizedBox(height: 18),
                   Row(
@@ -1294,6 +1315,95 @@ class _PickerField extends StatelessWidget {
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
                 ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Geolocation row of the creation form: the venue can be pinned on the
+/// hand-drawn map, or left to follow the city chosen above.
+class _GeoLocationRow extends StatelessWidget {
+  const _GeoLocationRow({
+    required this.city,
+    required this.point,
+    required this.onPick,
+  });
+
+  final String city;
+  final GeoPoint? point;
+  final Future<void> Function() onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    const map = MapService();
+    final picked = point;
+    final near = picked == null ? null : map.nearestCity(picked);
+    final km = picked == null || near?.point == null
+        ? null
+        : map.distanceKm(picked, near!.point!);
+
+    return InkWell(
+      onTap: onPick,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+        decoration: BoxDecoration(
+          color: picked == null ? AppColors.surface : AppColors.primarySofter,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(
+            color: picked == null ? AppColors.hairline : AppColors.primary,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              picked == null ? Icons.gps_fixed_rounded : Icons.place_rounded,
+              size: 18,
+              color: picked == null ? AppColors.inkFaint : AppColors.primary,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    picked == null
+                        ? 'Géolocaliser sur la carte'
+                        : near?.name ?? 'Hors ville',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    picked == null
+                        ? 'Facultatif — le lieu suivra $city sur la carte'
+                        : '${picked.label}'
+                              '${km == null ? '' : ' · à ${km.round()} km de ${near?.name ?? city}'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.inkSoft,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              picked == null ? 'Choisir' : 'Modifier',
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: AppColors.primary,
               ),
             ),
           ],

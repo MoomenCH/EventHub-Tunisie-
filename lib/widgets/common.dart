@@ -283,12 +283,16 @@ class PrimaryButton extends StatelessWidget {
                   else if (icon != null)
                     Icon(icon, size: 18, color: Colors.white),
                   if (icon != null || loading) const SizedBox(width: 8),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: compact ? 13 : 15,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: compact ? 13 : 15,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                   if (trailingIcon != null) ...[
