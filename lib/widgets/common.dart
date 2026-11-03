@@ -514,9 +514,12 @@ class FieldLabel extends StatelessWidget {
             ),
           ),
           if (hint != null)
-            Text(
-              hint!,
-              style: const TextStyle(fontSize: 11, color: AppColors.inkFaint),
+            Flexible(
+              child: Text(
+                hint!,
+                textAlign: TextAlign.end,
+                style: const TextStyle(fontSize: 11, color: AppColors.inkFaint),
+              ),
             ),
         ],
       ),

@@ -247,16 +247,18 @@ class ReviewTile extends StatelessWidget {
           const SizedBox(height: 9),
           Row(
             children: [
-              Text(
-                review.helpful == 1
-                    ? '1 personne a trouvé cet avis utile'
-                    : '${review.helpful} personnes ont trouvé cet avis utile',
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  color: AppColors.inkFaint,
+              Expanded(
+                child: Text(
+                  review.helpful == 1
+                      ? '1 personne a trouvé cet avis utile'
+                      : '${review.helpful} personnes ont trouvé cet avis utile',
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.inkFaint,
+                  ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: review.markedHelpful
                     ? null
