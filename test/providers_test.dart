@@ -102,10 +102,7 @@ void main() {
     test('search matches venue and headliner, not only the title', () {
       final state = AppProviders();
       state.events.setQuery('Radès');
-      expect(
-        state.events.visibleEvents.map((e) => e.id),
-        contains('ev-derby'),
-      );
+      expect(state.events.visibleEvents.map((e) => e.id), contains('ev-derby'));
     });
 
     test('sorting by price is ascending within a neutral city', () {
@@ -114,7 +111,9 @@ void main() {
       final state = AppProviders()
         ..events.setCity('Kef')
         ..events.setSort(SortLabel.byPrice);
-      final prices = state.events.visibleEvents.map((e) => e.bestPrice).toList();
+      final prices = state.events.visibleEvents
+          .map((e) => e.bestPrice)
+          .toList();
       expect(prices, isNotEmpty);
       expect(prices, orderedEquals(prices.toList()..sort()));
     });
@@ -152,6 +151,125 @@ void main() {
         state.events.organizerRevenue,
         events.fold<double>(0, (sum, e) => sum + e.revenue),
       );
+    });
+  });
+
+  group('Availability statuses', () {
+    AppEvent build({
+      required int sold,
+      required int capacity,
+      EventStatus status = EventStatus.open,
+    }) {
+      return AppEvent(
+        id: 'ev-x-$sold',
+        title: 'Test',
+        tagline: 'Test',
+        categoryKey: 'culturel',
+        city: 'Sfax',
+        venue: 'Théâtre public',
+        address: 'Sfax',
+        startsAt: DateTime.now().add(const Duration(days: 5)),
+        timeLabel: '20:00',
+        price: 20,
+        capacity: capacity,
+        sold: sold,
+        rating: 0,
+        reviewCount: 0,
+        description: 'Description',
+        status: status,
+      );
+    }
+
+    test('the three brief statuses map to seats and validation', () {
+      expect(build(sold: 10, capacity: 100).availabilityLabel, 'Disponible');
+      expect(build(sold: 100, capacity: 100).availabilityLabel, 'Complet');
+      expect(
+        build(
+          sold: 0,
+          capacity: 100,
+          status: EventStatus.draft,
+        ).availabilityLabel,
+        'En attente',
+      );
+    });
+
+    test('a published-but-pending event stays out of the attendee feed', () {
+      final state = AppProviders();
+
+      final pending = state.events.publishEvent(
+        title: 'Salon du Livre de Sfax',
+        tagline: 'Rencontres d\'auteurs',
+        categoryKey: 'culturel',
+        city: 'Sfax',
+        venue: 'Palais de la Culture',
+        startsAt: DateTime.now().add(const Duration(days: 20)),
+        price: 5,
+        capacity: 200,
+        description: 'Trois jours de rencontres et de dédicaces.',
+        onSale: false,
+      );
+
+      expect(pending.status, EventStatus.draft);
+      expect(
+        state.events.organizerEvents.map((e) => e.id),
+        contains(pending.id),
+      );
+      expect(
+        state.events.visibleEvents.map((e) => e.id),
+        isNot(contains(pending.id)),
+      );
+      expect(
+        state.events.featuredEvents.map((e) => e.id),
+        isNot(contains(pending.id)),
+      );
+    });
+
+    test('opening the ticket window switches En attente to Disponible', () {
+      final state = AppProviders();
+      state.auth
+        ..signIn(email: 'moomen@eventhub.tn', password: 'eventhub2026')
+        ..switchRole(UserRole.organizer);
+      final pending = state.events.publishEvent(
+        title: 'Festival de la Kasbah',
+        tagline: 'Théâtre de rue',
+        categoryKey: 'culturel',
+        city: 'Tunis',
+        venue: 'Kasbah',
+        startsAt: DateTime.now().add(const Duration(days: 9)),
+        price: 10,
+        capacity: 90,
+        description: 'Une journée de spectacles dans la vieille ville.',
+        onSale: false,
+      );
+
+      expect(state.events.openSales(pending.id), isTrue);
+
+      final live = state.events.eventById(pending.id)!;
+      expect(live.effectiveStatus, EventStatus.open);
+      expect(live.availabilityLabel, 'Disponible');
+      expect(state.events.visibleEvents.map((e) => e.id), contains(pending.id));
+    });
+
+    test('an attendee cannot open a ticket window', () {
+      final state = AppProviders();
+      final pending = state.events.publishEvent(
+        title: 'Atelier de poterie de Sejnane',
+        tagline: 'Savoir-faire',
+        categoryKey: 'traditionnel',
+        city: 'Sejnane',
+        venue: 'Atelier communal',
+        startsAt: DateTime.now().add(const Duration(days: 15)),
+        price: 8,
+        capacity: 40,
+        description: 'Démonstration et initiation.',
+        onSale: false,
+      );
+
+      state.auth.signIn(email: 'moomen@eventhub.tn', password: 'eventhub2026');
+      expect(state.auth.isOrganizer, isFalse);
+
+      expect(state.events.openSales(pending.id), isFalse);
+      expect(state.events.eventById(pending.id)!.status, EventStatus.draft);
     });
   });
 
@@ -204,10 +322,14 @@ void main() {
 
     test('sign-in rejects a malformed email and a short password', () {
       final auth = AuthService();
-      expect(auth.signIn(email: 'pas-un-email', password: 'eventhub2026').error,
-          'Adresse email invalide');
-      expect(auth.signIn(email: 'amel@eventhub.tn', password: '123').error,
-          'Mot de passe : 6 caractères minimum');
+      expect(
+        auth.signIn(email: 'pas-un-email', password: 'eventhub2026').error,
+        'Adresse email invalide',
+      );
+      expect(
+        auth.signIn(email: 'amel@eventhub.tn', password: '123').error,
+        'Mot de passe : 6 caractères minimum',
+      );
     });
 
     test('the demo account keeps its known identity', () {
@@ -342,10 +464,16 @@ void main() {
       expect(result.status, PaymentStatus.declined);
     });
 
-    test('paying at the gate leaves the order awaiting on-site settlement', () async {
-      final result = await payment.pay(method: "Paiement à l'entrée", amount: 35);
-      expect(result.isAwaitingOnSite, isTrue);
-    });
+    test(
+      'paying at the gate leaves the order awaiting on-site settlement',
+      () async {
+        final result = await payment.pay(
+          method: "Paiement à l'entrée",
+          amount: 35,
+        );
+        expect(result.isAwaitingOnSite, isTrue);
+      },
+    );
 
     test('a mobile payment needs eight digits', () async {
       final result = await payment.pay(

@@ -24,12 +24,16 @@ class EventService {
 
   List<AppEvent> get upcoming {
     final now = DateTime.now();
-    return _db.events.where((e) => !e.startsAt.isBefore(now)).toList();
+    return _db.events
+        .where((e) => e.isOnSale && !e.startsAt.isBefore(now))
+        .toList();
   }
 
   List<AppEvent> get past {
     final now = DateTime.now();
-    return _db.events.where((e) => e.startsAt.isBefore(now)).toList()
+    return _db.events
+        .where((e) => e.isOnSale && e.startsAt.isBefore(now))
+        .toList()
       ..sort((a, b) => b.startsAt.compareTo(a.startsAt));
   }
 
@@ -39,7 +43,10 @@ class EventService {
     final pool = upcoming;
     final flagged = pool.where((e) => e.isFeatured).toList();
     if (flagged.length >= limit) return flagged;
-    return [...flagged, ...pool.where((e) => !e.isFeatured)].take(limit).toList();
+    return [
+      ...flagged,
+      ...pool.where((e) => !e.isFeatured),
+    ].take(limit).toList();
   }
 
   /// Feed content: category + search + sort, with the selected city boosted
@@ -52,6 +59,7 @@ class EventService {
   }) {
     final q = query.trim().toLowerCase();
     final matches = _db.events.where((e) {
+      if (!e.isOnSale) return false;
       if (e.effectiveStatus == EventStatus.past) return false;
       if (category != 'tous' && e.categoryKey != category) return false;
       if (q.isEmpty) return true;
@@ -112,6 +120,7 @@ class EventService {
     required int capacity,
     required String description,
     GeoPoint? point,
+    bool onSale = true,
   }) {
     final event = AppEvent(
       id: 'ev-user-${DateTime.now().millisecondsSinceEpoch}',
@@ -135,6 +144,7 @@ class EventService {
       ],
       gateLabel: 'Controle billetterie EventHub',
       point: point,
+      status: onSale ? EventStatus.open : EventStatus.draft,
     );
     _db.events.insert(0, event);
     _db.managedEventIds.add(event.id);
@@ -154,18 +164,32 @@ class EventService {
     return true;
   }
 
+  /// Moves an "En attente" event to "Disponible" once the organiser opens
+  /// the ticket window.
+  bool openSales(String eventId, UserAccount? user) {
+    if (!canModify(eventId, user)) return false;
+    final event = _db.eventById(eventId);
+    if (event == null) return false;
+    _db.replaceEvent(event.copyWith(status: EventStatus.open));
+    return true;
+  }
+
   // ------------------------------------------------------------- seats
 
   void takeSeats(String eventId, int seats) {
     final event = _db.eventById(eventId);
     if (event == null) return;
-    _db.replaceEvent(event.copyWith(sold: (event.sold + seats).clamp(0, event.capacity)));
+    _db.replaceEvent(
+      event.copyWith(sold: (event.sold + seats).clamp(0, event.capacity)),
+    );
   }
 
   void releaseSeats(String eventId, int seats) {
     final event = _db.eventById(eventId);
     if (event == null) return;
-    _db.replaceEvent(event.copyWith(sold: (event.sold - seats).clamp(0, event.capacity)));
+    _db.replaceEvent(
+      event.copyWith(sold: (event.sold - seats).clamp(0, event.capacity)),
+    );
   }
 
   double ratingOf(AppEvent event) =>

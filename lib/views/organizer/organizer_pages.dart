@@ -16,19 +16,36 @@ class MyEventsPage extends StatefulWidget {
 }
 
 class _OrganizerDashboardState extends State<MyEventsPage> {
-  bool _onSale = true;
+  _OrgSegment _segment = _OrgSegment.vente;
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final all = state.events.organizerEvents;
-    final onSale = all.where((e) => e.effectiveStatus != EventStatus.past).toList();
-    final finished = all.where((e) => e.effectiveStatus == EventStatus.past).toList();
-    final shown = _onSale ? onSale : finished;
+    final finished = all
+        .where((e) => e.effectiveStatus == EventStatus.past)
+        .toList();
+    final pending = all
+        .where((e) => e.effectiveStatus == EventStatus.draft)
+        .toList();
+    final onSale = all
+        .where(
+          (e) =>
+              e.effectiveStatus != EventStatus.past &&
+              e.effectiveStatus != EventStatus.draft,
+        )
+        .toList();
+    final shown = switch (_segment) {
+      _OrgSegment.vente => onSale,
+      _OrgSegment.attente => pending,
+      _OrgSegment.passes => finished,
+    };
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      floatingActionButton: _CreateFab(onTap: () => goTab(context, forAttendee: 1)),
+      floatingActionButton: _CreateFab(
+        onTap: () => goTab(context, forAttendee: 1),
+      ),
       body: Column(
         children: [
           Container(
@@ -49,7 +66,11 @@ class _OrganizerDashboardState extends State<MyEventsPage> {
                       onPressed: () => ScaffoldMessenger.of(context)
                         ..hideCurrentSnackBar()
                         ..showSnackBar(
-                          const SnackBar(content: Text('3 ventes dans les 5 dernières minutes.')),
+                          const SnackBar(
+                            content: Text(
+                              '3 ventes dans les 5 dernières minutes.',
+                            ),
+                          ),
                         ),
                       icon: const Badge(
                         smallSize: 6,
@@ -57,7 +78,10 @@ class _OrganizerDashboardState extends State<MyEventsPage> {
                         child: Icon(Icons.notifications_none_rounded, size: 22),
                       ),
                     ),
-                    Avatar(initials: state.auth.user?.initials ?? 'EP', size: 32),
+                    Avatar(
+                      initials: state.auth.user?.initials ?? 'EP',
+                      size: 32,
+                    ),
                     const SizedBox(width: 8),
                   ],
                 ),
@@ -107,10 +131,11 @@ class _OrganizerDashboardState extends State<MyEventsPage> {
                       ),
                       const SizedBox(height: 12),
                       _OnSaleSegments(
-                        onSale: _onSale,
+                        segment: _segment,
                         onSaleCount: onSale.length,
+                        pendingCount: pending.length,
                         pastCount: finished.length,
-                        onChanged: (value) => setState(() => _onSale = value),
+                        onChanged: (value) => setState(() => _segment = value),
                       ),
                     ],
                   ),
@@ -121,12 +146,11 @@ class _OrganizerDashboardState extends State<MyEventsPage> {
           Expanded(
             child: shown.isEmpty
                 ? Center(
-                    child: Text(
-                      _onSale
-                          ? 'Aucun événement en vente.'
-                          : 'Aucun événement terminé.',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
+                    child: Text(switch (_segment) {
+                      _OrgSegment.vente => 'Aucun événement en vente.',
+                      _OrgSegment.attente => 'Aucun événement en attente.',
+                      _OrgSegment.passes => 'Aucun événement terminé.',
+                    }, style: Theme.of(context).textTheme.bodySmall),
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
@@ -174,18 +198,22 @@ class _CreateFab extends StatelessWidget {
   }
 }
 
+enum _OrgSegment { vente, attente, passes }
+
 class _OnSaleSegments extends StatelessWidget {
   const _OnSaleSegments({
-    required this.onSale,
+    required this.segment,
     required this.onSaleCount,
+    required this.pendingCount,
     required this.pastCount,
     required this.onChanged,
   });
 
-  final bool onSale;
+  final _OrgSegment segment;
   final int onSaleCount;
+  final int pendingCount;
   final int pastCount;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<_OrgSegment> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -200,8 +228,9 @@ class _OnSaleSegments extends StatelessWidget {
       child: Row(
         children: [
           for (final entry in {
-            true: 'À vendre ($onSaleCount)',
-            false: 'Passés ($pastCount)',
+            _OrgSegment.vente: 'À vendre ($onSaleCount)',
+            _OrgSegment.attente: 'En attente ($pendingCount)',
+            _OrgSegment.passes: 'Passés ($pastCount)',
           }.entries)
             Expanded(
               child: GestureDetector(
@@ -210,7 +239,7 @@ class _OnSaleSegments extends StatelessWidget {
                   duration: const Duration(milliseconds: 170),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: onSale == entry.key
+                    color: segment == entry.key
                         ? AppColors.primary
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -218,9 +247,9 @@ class _OnSaleSegments extends StatelessWidget {
                   child: Text(
                     entry.value,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: onSale == entry.key
+                      color: segment == entry.key
                           ? Colors.white
                           : AppColors.inkSoft,
                     ),
@@ -286,12 +315,17 @@ class _OrganizerEventRow extends StatelessWidget {
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
+          StatusTag(status: event.effectiveStatus, dense: true),
+          const SizedBox(height: 6),
           _Meta(
             icon: Icons.calendar_today_rounded,
             text: '${eventDateLabel(event.startsAt)} • ${event.timeLabel}',
           ),
           const SizedBox(height: 4),
-          _Meta(icon: Icons.place_rounded, text: '${event.venue}, ${event.city}'),
+          _Meta(
+            icon: Icons.place_rounded,
+            text: '${event.venue}, ${event.city}',
+          ),
           const SizedBox(height: 11),
           Container(
             padding: const EdgeInsets.all(11),
@@ -313,7 +347,10 @@ class _OrganizerEventRow extends StatelessWidget {
                   children: [
                     const Text(
                       'Recettes actuelles',
-                      style: TextStyle(fontSize: 10.5, color: AppColors.inkSoft),
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: AppColors.inkSoft,
+                      ),
                     ),
                     const Spacer(),
                     Text(
@@ -335,7 +372,8 @@ class _OrganizerEventRow extends StatelessWidget {
               _IconAction(
                 icon: Icons.edit_rounded,
                 tooltip: 'Modifier',
-                onPressed: () => Nav.push(context, CreateEventPage(editing: event)),
+                onPressed: () =>
+                    Nav.push(context, CreateEventPage(editing: event)),
               ),
               _IconAction(
                 icon: Icons.ios_share_rounded,
@@ -343,7 +381,11 @@ class _OrganizerEventRow extends StatelessWidget {
                 onPressed: () => ScaffoldMessenger.of(context)
                   ..hideCurrentSnackBar()
                   ..showSnackBar(
-                    SnackBar(content: Text('Lien de billetterie copié : eventhub.tn/e/${event.id}')),
+                    SnackBar(
+                      content: Text(
+                        'Lien de billetterie copié : eventhub.tn/e/${event.id}',
+                      ),
+                    ),
                   ),
               ),
               _IconAction(
@@ -386,13 +428,33 @@ class _OrganizerEventRow extends StatelessWidget {
                 },
               ),
               const Spacer(),
-              PrimaryButton(
-                label: 'Gérer',
-                trailingIcon: Icons.chevron_right_rounded,
-                expand: false,
-                compact: true,
-                onPressed: () => Nav.toManageEvent(context, event),
-              ),
+              event.effectiveStatus == EventStatus.draft
+                  ? PrimaryButton(
+                      key: ValueKey('open-sales-${event.id}'),
+                      label: 'Ouvrir la billetterie',
+                      icon: Icons.lock_open_rounded,
+                      expand: false,
+                      compact: true,
+                      onPressed: () {
+                        state.events.openSales(event.id);
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                '« ${event.title} » est disponible à la vente.',
+                              ),
+                            ),
+                          );
+                      },
+                    )
+                  : PrimaryButton(
+                      label: 'Gérer',
+                      trailingIcon: Icons.chevron_right_rounded,
+                      expand: false,
+                      compact: true,
+                      onPressed: () => Nav.toManageEvent(context, event),
+                    ),
             ],
           ),
         ],
@@ -478,7 +540,9 @@ class _CreateEventScreenState extends State<CreateEventPage> {
 
   final _form = GlobalKey<FormState>();
   late final _title = TextEditingController(text: widget.editing?.title ?? '');
-  late final _tagline = TextEditingController(text: widget.editing?.tagline ?? '');
+  late final _tagline = TextEditingController(
+    text: widget.editing?.tagline ?? '',
+  );
   late final _venue = TextEditingController(text: widget.editing?.venue ?? '');
   late final _description = TextEditingController(
     text: widget.editing?.description ?? '',
@@ -492,8 +556,8 @@ class _CreateEventScreenState extends State<CreateEventPage> {
 
   late String _categoryKey = widget.editing?.categoryKey ?? 'culturel';
   late String _city = widget.editing?.city ?? 'Tunis';
-  late DateTime _date = widget.editing?.startsAt ??
-      DateTime.now().add(const Duration(days: 21));
+  late DateTime _date =
+      widget.editing?.startsAt ?? DateTime.now().add(const Duration(days: 21));
   late TimeOfDay _time = TimeOfDay.fromDateTime(
     widget.editing?.startsAt ?? DateTime.now().add(const Duration(days: 21)),
   );
@@ -557,6 +621,7 @@ class _CreateEventScreenState extends State<CreateEventPage> {
           price: price,
           capacity: capacity,
           description: _description.text.trim(),
+          onSale: _instantValidation,
         );
       } else {
         state.events.updateEvent(
@@ -591,7 +656,9 @@ class _CreateEventScreenState extends State<CreateEventPage> {
           SnackBar(
             content: Text(
               editing == null
-                  ? '« ${_title.text.trim()} » est en ligne sur EventHub.'
+                  ? (_instantValidation
+                        ? '« ${_title.text.trim()} » est disponible à la vente.'
+                        : '« ${_title.text.trim()} » est en attente de validation.')
                   : 'Événement mis à jour.',
             ),
           ),
@@ -608,7 +675,9 @@ class _CreateEventScreenState extends State<CreateEventPage> {
       body: Column(
         children: [
           PageHeader(
-            title: editing == null ? 'Créer un Événement' : 'Modifier l\'Événement',
+            title: editing == null
+                ? 'Créer un Événement'
+                : 'Modifier l\'Événement',
             showBack: Navigator.of(context).canPop(),
             actions: [
               IconButton(
@@ -659,7 +728,11 @@ class _CreateEventScreenState extends State<CreateEventPage> {
                     onTap: () => setState(() => _bannerPicked = true),
                   ),
                   const SizedBox(height: 20),
-                  const FieldLabel(label: 'Titre de l\'événement', required: true, hint: 'Requis'),
+                  const FieldLabel(
+                    label: 'Titre de l\'événement',
+                    required: true,
+                    hint: 'Requis',
+                  ),
                   TextFormField(
                     controller: _title,
                     textCapitalization: TextCapitalization.sentences,
@@ -672,7 +745,10 @@ class _CreateEventScreenState extends State<CreateEventPage> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const FieldLabel(label: 'Sous-titre', hint: 'Affiché sous le titre'),
+                  const FieldLabel(
+                    label: 'Sous-titre',
+                    hint: 'Affiché sous le titre',
+                  ),
                   TextFormField(
                     controller: _tagline,
                     decoration: const InputDecoration(
@@ -689,7 +765,8 @@ class _CreateEventScreenState extends State<CreateEventPage> {
                   const SizedBox(height: 16),
                   FieldLabel(
                     label: 'Description',
-                    hint: '${_description.text.characters.length}/$_maxDescription',
+                    hint:
+                        '${_description.text.characters.length}/$_maxDescription',
                   ),
                   TextFormField(
                     controller: _description,
@@ -717,8 +794,9 @@ class _CreateEventScreenState extends State<CreateEventPage> {
                   TextFormField(
                     controller: _venue,
                     textCapitalization: TextCapitalization.words,
-                    validator: (v) =>
-                        (v == null || v.trim().length < 3) ? 'Nom du lieu requis' : null,
+                    validator: (v) => (v == null || v.trim().length < 3)
+                        ? 'Nom du lieu requis'
+                        : null,
                     decoration: const InputDecoration(
                       prefixIcon: Icon(Icons.place_rounded, size: 19),
                       hintText: 'Ex: Amphithéâtre Romain, Carthage',
@@ -742,7 +820,9 @@ class _CreateEventScreenState extends State<CreateEventPage> {
                               color: _city == city.name
                                   ? AppColors.primary
                                   : AppColors.surface,
-                              borderRadius: BorderRadius.circular(AppRadius.pill),
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
                               border: Border.all(
                                 color: _city == city.name
                                     ? AppColors.primary
@@ -819,14 +899,19 @@ class _CreateEventScreenState extends State<CreateEventPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const FieldLabel(label: 'Prix (DT)', hint: '0 = gratuit'),
+                            const FieldLabel(
+                              label: 'Prix (DT)',
+                              hint: '0 = gratuit',
+                            ),
                             TextFormField(
                               controller: _price,
                               keyboardType: TextInputType.number,
                               enabled: !_free,
                               validator: (v) {
                                 if (_free) return null;
-                                final parsed = double.tryParse((v ?? '').trim());
+                                final parsed = double.tryParse(
+                                  (v ?? '').trim(),
+                                );
                                 if (parsed == null || parsed <= 0) {
                                   return 'Prix invalide';
                                 }
@@ -858,7 +943,10 @@ class _CreateEventScreenState extends State<CreateEventPage> {
                               },
                               decoration: const InputDecoration(
                                 hintText: 'Ex: 250',
-                                prefixIcon: Icon(Icons.groups_rounded, size: 19),
+                                prefixIcon: Icon(
+                                  Icons.groups_rounded,
+                                  size: 19,
+                                ),
                               ),
                             ),
                           ],
@@ -870,7 +958,10 @@ class _CreateEventScreenState extends State<CreateEventPage> {
                   const SectionHeader(title: 'Options de publication'),
                   const SizedBox(height: 8),
                   AppCard(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 4,
+                    ),
                     child: Column(
                       children: [
                         _ToggleRow(
@@ -904,7 +995,11 @@ class _CreateEventScreenState extends State<CreateEventPage> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Icon(Icons.info_outline_rounded, size: 14, color: AppColors.inkFaint),
+                      const Icon(
+                        Icons.info_outline_rounded,
+                        size: 14,
+                        color: AppColors.inkFaint,
+                      ),
                       const SizedBox(width: 7),
                       Expanded(
                         child: Text(
@@ -987,7 +1082,11 @@ class _CreateBanner extends StatelessWidget {
                 Wrap(
                   spacing: 7,
                   children: const [
-                    Tag(label: 'Tunisie', icon: Icons.place_rounded, dense: true),
+                    Tag(
+                      label: 'Tunisie',
+                      icon: Icons.place_rounded,
+                      dense: true,
+                    ),
                     Tag(
                       label: 'Organisateur Pro',
                       icon: Icons.workspace_premium_rounded,
@@ -1032,7 +1131,11 @@ class _BannerPicker extends StatelessWidget {
             width: picked ? 1.6 : 1,
           ),
           gradient: picked
-              ? LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight)
+              ? LinearGradient(
+                  colors: colors,
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
               : null,
         ),
         child: Center(
@@ -1071,7 +1174,10 @@ class _BannerPicker extends StatelessWidget {
                     const SizedBox(height: 9),
                     const Text(
                       'Ajouter une image',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -1134,11 +1240,17 @@ class _CategoryDropdown extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                value.isEmpty ? 'Sélectionner une catégorie' : categoryByKey(value).label,
+                value.isEmpty
+                    ? 'Sélectionner une catégorie'
+                    : categoryByKey(value).label,
                 style: const TextStyle(fontSize: 13.5),
               ),
             ),
-            const Icon(Icons.expand_more_rounded, size: 18, color: AppColors.inkFaint),
+            const Icon(
+              Icons.expand_more_rounded,
+              size: 18,
+              color: AppColors.inkFaint,
+            ),
           ],
         ),
       ),
@@ -1178,7 +1290,10 @@ class _PickerField extends StatelessWidget {
                 value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
@@ -1207,7 +1322,11 @@ class _ToggleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 19, color: value ? AppColors.primary : AppColors.inkFaint),
+        Icon(
+          icon,
+          size: 19,
+          color: value ? AppColors.primary : AppColors.inkFaint,
+        ),
         const SizedBox(width: 11),
         Expanded(
           child: Column(
@@ -1215,7 +1334,10 @@ class _ToggleRow extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               Text(
                 subtitle,
@@ -1246,7 +1368,9 @@ class ManageEventPage extends StatelessWidget {
     final state = AppScope.of(context);
     final live = state.events.eventById(event.id) ?? event;
     final buyers = state.reservations.allBookings
-        .where((b) => b.eventId == live.id && b.status != BookingStatus.cancelled)
+        .where(
+          (b) => b.eventId == live.id && b.status != BookingStatus.cancelled,
+        )
         .toList();
 
     return Scaffold(
@@ -1256,6 +1380,28 @@ class ManageEventPage extends StatelessWidget {
         children: [
           PageHeader(title: 'Gérer l\'événement', subtitle: live.title),
           const SizedBox(height: 8),
+          Row(
+            children: [
+              StatusTag(status: live.effectiveStatus),
+              const Spacer(),
+              if (live.effectiveStatus == EventStatus.draft)
+                GhostButton(
+                  label: 'Ouvrir la billetterie',
+                  icon: Icons.lock_open_rounded,
+                  compact: true,
+                  expand: false,
+                  onPressed: () {
+                    state.events.openSales(live.id);
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        const SnackBar(content: Text('Billetterie ouverte.')),
+                      );
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
           EventHero(event: live, height: 150, showTitle: true),
           const SizedBox(height: 14),
           Row(

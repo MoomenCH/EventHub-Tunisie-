@@ -109,7 +109,7 @@ class StatusTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, icon, bg, fg) = switch (status) {
       EventStatus.open => (
-        'Confirmé',
+        'Disponible',
         Icons.verified_rounded,
         AppColors.successSoft,
         AppColors.success,
@@ -133,10 +133,10 @@ class StatusTag extends StatelessWidget {
         AppColors.inkSoft,
       ),
       EventStatus.draft => (
-        'Brouillon',
-        Icons.edit_rounded,
-        AppColors.primarySoft,
-        AppColors.inkSoft,
+        'En attente',
+        Icons.hourglass_top_rounded,
+        AppColors.warningSoft,
+        AppColors.warning,
       ),
     };
     return Tag(
@@ -256,7 +256,9 @@ class PrimaryButton extends StatelessWidget {
               : LinearGradient(
                   colors: [color, Color.lerp(color, Colors.black, 0.22)!],
                 ),
-          color: onPressed == null || loading ? color.withValues(alpha: 0.4) : null,
+          color: onPressed == null || loading
+              ? color.withValues(alpha: 0.4)
+              : null,
         ),
         child: Material(
           color: Colors.transparent,
@@ -376,7 +378,10 @@ class SectionHeader extends StatelessWidget {
               if (subtitle != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
-                  child: Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
+                  child: Text(
+                    subtitle!,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ),
             ],
           ),
@@ -497,12 +502,18 @@ class FieldLabel extends StatelessWidget {
                   ),
                 ),
                 if (required)
-                  const Text(' *', style: TextStyle(color: AppColors.danger, fontSize: 13)),
+                  const Text(
+                    ' *',
+                    style: TextStyle(color: AppColors.danger, fontSize: 13),
+                  ),
               ],
             ),
           ),
           if (hint != null)
-            Text(hint!, style: const TextStyle(fontSize: 11, color: AppColors.inkFaint)),
+            Text(
+              hint!,
+              style: const TextStyle(fontSize: 11, color: AppColors.inkFaint),
+            ),
         ],
       ),
     );
@@ -574,11 +585,7 @@ class StatCard extends StatelessWidget {
 }
 
 class OccupancyBar extends StatelessWidget {
-  const OccupancyBar({
-    super.key,
-    required this.event,
-    this.showLabel = true,
-  });
+  const OccupancyBar({super.key, required this.event, this.showLabel = true});
 
   final AppEvent event;
   final bool showLabel;
@@ -613,7 +620,11 @@ class OccupancyBar extends StatelessWidget {
           const SizedBox(width: 10),
           Text(
             '${event.sold} / ${event.capacity}  (${(ratio * 100).round()}%)',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
           ),
         ],
       ],
@@ -670,10 +681,16 @@ class EventHero extends StatelessWidget {
               right: 10,
               top: 10,
               child: badges
-                  ? Row(
+                  ? Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6,
+                      runSpacing: 4,
                       children: [
-                        CategoryTag(categoryKey: event.categoryKey, dense: true),
-                        const Spacer(),
+                        CategoryTag(
+                          categoryKey: event.categoryKey,
+                          dense: true,
+                        ),
                         StatusTag(status: event.effectiveStatus, dense: true),
                       ],
                     )
@@ -725,7 +742,13 @@ class EventHero extends StatelessWidget {
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
-                    shadows: [Shadow(color: Color(0x99000000), blurRadius: 12, offset: Offset(0, 2))],
+                    shadows: [
+                      Shadow(
+                        color: Color(0x99000000),
+                        blurRadius: 12,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -868,10 +891,7 @@ class _HeroMotif extends CustomPainter {
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Colors.white.withValues(alpha: 0.22),
-              Colors.transparent,
-            ],
+            colors: [Colors.white.withValues(alpha: 0.22), Colors.transparent],
           ).createShader(path.getBounds()),
       );
     }
@@ -1044,7 +1064,10 @@ Future<T?> showAppSheet<T>(
         child: builder(context),
       );
       return expand
-          ? SizedBox(height: MediaQuery.sizeOf(context).height * 0.86, child: sheet)
+          ? SizedBox(
+              height: MediaQuery.sizeOf(context).height * 0.86,
+              child: sheet,
+            )
           : sheet;
     },
   );

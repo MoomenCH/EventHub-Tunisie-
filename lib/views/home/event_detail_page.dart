@@ -24,7 +24,10 @@ class EventDetailPage extends StatelessWidget {
     final reviewCount = state.events.reviewCountOf(live);
     final reviews = state.reviews.reviewsFor(live.id);
     final status = live.effectiveStatus;
-    final bookable = status != EventStatus.past && status != EventStatus.soldOut;
+    final bookable =
+        status != EventStatus.past &&
+        status != EventStatus.soldOut &&
+        status != EventStatus.draft;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -48,7 +51,10 @@ class EventDetailPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 14),
-                Text(live.title, style: Theme.of(context).textTheme.headlineMedium),
+                Text(
+                  live.title,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
                 const SizedBox(height: 6),
                 Text(
                   live.headliner.isEmpty ? live.tagline : live.headliner,
@@ -94,7 +100,11 @@ class EventDetailPage extends StatelessWidget {
                           caption: 'Par place',
                         ),
                       ),
-                      Container(width: 1, height: 58, color: AppColors.hairline),
+                      Container(
+                        width: 1,
+                        height: 58,
+                        color: AppColors.hairline,
+                      ),
                       Expanded(
                         child: _Cell(
                           label: 'Disponibilité',
@@ -109,7 +119,10 @@ class EventDetailPage extends StatelessWidget {
                 const SizedBox(height: 20),
                 const SectionHeader(title: 'À propos de l\'événement'),
                 const SizedBox(height: 10),
-                Text(live.description, style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  live.description,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
                 if (live.highlights.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   Wrap(
@@ -170,12 +183,18 @@ class EventDetailPage extends StatelessWidget {
                                   ),
                                   Text(
                                     live.address,
-                                    style: Theme.of(context).textTheme.bodySmall,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
                                   ),
                                 ],
                               ),
                             ),
-                            const Tag(label: 'Itinéraire', icon: Icons.directions_rounded, dense: true),
+                            const Tag(
+                              label: 'Itinéraire',
+                              icon: Icons.directions_rounded,
+                              dense: true,
+                            ),
                           ],
                         ),
                       ),
@@ -197,7 +216,10 @@ class EventDetailPage extends StatelessWidget {
                       ),
                       const Text(
                         ' / 5.0',
-                        style: TextStyle(fontSize: 12, color: AppColors.inkFaint),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.inkFaint,
+                        ),
                       ),
                     ],
                   ),
@@ -252,7 +274,10 @@ class EventDetailPage extends StatelessWidget {
                   Center(
                     child: TextButton.icon(
                       onPressed: () => Nav.push(context, const MyReviewsPage()),
-                      icon: const Icon(Icons.format_list_bulleted_rounded, size: 17),
+                      icon: const Icon(
+                        Icons.format_list_bulleted_rounded,
+                        size: 17,
+                      ),
                       label: Text('Voir les $reviewCount avis'),
                     ),
                   ),
@@ -295,7 +320,10 @@ class _DetailAppBar extends StatelessWidget {
       ),
       title: Opacity(
         opacity: 0,
-        child: Text(event.title, style: const TextStyle(color: Colors.transparent)),
+        child: Text(
+          event.title,
+          style: const TextStyle(color: Colors.transparent),
+        ),
       ),
       actions: [
         _CircleAction(
@@ -328,7 +356,11 @@ class _DetailAppBar extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x55000000), Colors.transparent, Color(0x66000000)],
+                  colors: [
+                    Color(0x55000000),
+                    Colors.transparent,
+                    Color(0x66000000),
+                  ],
                   stops: [0, 0.45, 1],
                 ),
               ),
@@ -436,7 +468,11 @@ class _InfoTile extends StatelessWidget {
             title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, height: 1.3),
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              height: 1.3,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
@@ -478,22 +514,35 @@ class _Cell extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(fontSize: 10.5, color: AppColors.inkFaint),
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.inkFaint,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   value,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 Text(
                   caption,
-                  style: const TextStyle(fontSize: 10.5, color: AppColors.inkSoft),
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.inkSoft,
+                  ),
                 ),
               ],
             ),
           ),
           if (icon != null)
-            Icon(icon, size: 20, color: AppColors.primary.withValues(alpha: 0.6)),
+            Icon(
+              icon,
+              size: 20,
+              color: AppColors.primary.withValues(alpha: 0.6),
+            ),
         ],
       ),
     );
@@ -552,9 +601,11 @@ class _BookBar extends StatelessWidget {
                         onPressed: onBook,
                       )
                     : PrimaryButton(
-                        label: event.effectiveStatus == EventStatus.past
-                            ? 'Événement terminé'
-                            : 'Complet',
+                        label: switch (event.effectiveStatus) {
+                          EventStatus.past => 'Événement terminé',
+                          EventStatus.draft => 'Billetterie en attente',
+                          _ => 'Complet',
+                        },
                         icon: Icons.lock_rounded,
                         danger: true,
                       ),
@@ -625,16 +676,32 @@ class _MapPainter extends CustomPainter {
 
     for (var i = 1; i < 4; i++) {
       final y = size.height * (i / 4) + random.nextInt(12) - 6;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), i.isOdd ? road : minor);
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(size.width, y),
+        i.isOdd ? road : minor,
+      );
     }
     for (var i = 1; i < 5; i++) {
       final x = size.width * (i / 5) + random.nextInt(12) - 6;
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), i.isOdd ? road : minor);
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(x, size.height),
+        i.isOdd ? road : minor,
+      );
     }
 
     final target = Offset(size.width * 0.46, size.height * 0.42);
-    canvas.drawCircle(target, 22, Paint()..color = AppColors.primary.withValues(alpha: 0.14));
-    canvas.drawCircle(target, 11, Paint()..color = AppColors.primary.withValues(alpha: 0.3));
+    canvas.drawCircle(
+      target,
+      22,
+      Paint()..color = AppColors.primary.withValues(alpha: 0.14),
+    );
+    canvas.drawCircle(
+      target,
+      11,
+      Paint()..color = AppColors.primary.withValues(alpha: 0.3),
+    );
     canvas.drawCircle(target, 6.5, Paint()..color = AppColors.primary);
     canvas.drawCircle(target, 2.4, Paint()..color = Colors.white);
   }

@@ -101,17 +101,30 @@ class AppEvent {
   bool get isGeolocated => pointForCity(city) != null || point != null;
   String get zoneKey => zoneKeyForCity(city);
 
+  /// The brief's three-way availability: Disponible / Complet / En attente.
+  /// "En attente" is an event the organiser created but whose ticket window
+  /// is not open yet, so attendees must not see or buy it.
+  bool get isOnSale => status != EventStatus.draft;
+
   EventStatus get effectiveStatus {
     if (startsAt.isBefore(DateTime.now())) return EventStatus.past;
+    if (status == EventStatus.draft) return EventStatus.draft;
     if (isSoldOut) return EventStatus.soldOut;
     if (occupancy >= 0.85) return EventStatus.almostFull;
     return status;
   }
 
-  double get bestPrice =>
-      seatTiers.isEmpty ? price : seatTiers.map((t) => t.price).reduce(
-        (a, b) => a < b ? a : b,
-      );
+  String get availabilityLabel => switch (effectiveStatus) {
+    EventStatus.draft => 'En attente',
+    EventStatus.soldOut => 'Complet',
+    EventStatus.almostFull => 'Presque complet',
+    EventStatus.past => 'Terminé',
+    EventStatus.open => 'Disponible',
+  };
+
+  double get bestPrice => seatTiers.isEmpty
+      ? price
+      : seatTiers.map((t) => t.price).reduce((a, b) => a < b ? a : b);
 
   AppEvent copyWith({
     String? title,

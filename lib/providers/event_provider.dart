@@ -84,8 +84,7 @@ class EventProvider extends ChangeNotifier {
 
   double get organizerRevenue => _service.revenue;
 
-  bool canManage(String eventId) =>
-      _service.canModify(eventId, auth.user);
+  bool canManage(String eventId) => _service.canModify(eventId, auth.user);
 
   AppEvent publishEvent({
     required String title,
@@ -98,6 +97,7 @@ class EventProvider extends ChangeNotifier {
     required int capacity,
     required String description,
     GeoPoint? point,
+    bool onSale = true,
   }) {
     final event = _service.publish(
       title: title,
@@ -110,6 +110,7 @@ class EventProvider extends ChangeNotifier {
       capacity: capacity,
       description: description,
       point: point,
+      onSale: onSale,
     );
     notifyListeners();
     return event;
@@ -123,6 +124,12 @@ class EventProvider extends ChangeNotifier {
 
   bool archiveEvent(String eventId) {
     final changed = _service.archive(eventId, auth.user);
+    if (changed) notifyListeners();
+    return changed;
+  }
+
+  bool openSales(String eventId) {
+    final changed = _service.openSales(eventId, auth.user);
     if (changed) notifyListeners();
     return changed;
   }
