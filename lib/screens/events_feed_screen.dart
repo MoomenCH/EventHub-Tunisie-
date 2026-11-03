@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../data/app_state.dart';
+import '../providers/app_providers.dart';
+import '../services/services.dart';
 import '../main.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
@@ -26,8 +27,8 @@ class _EventsFeedScreenState extends State<EventsFeedScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
-    final events = _showPast ? state.pastEvents : state.visibleEvents;
+    final state = AppScope.of(context);
+    final events = _showPast ? state.events.pastEvents : state.events.visibleEvents;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -35,20 +36,20 @@ class _EventsFeedScreenState extends State<EventsFeedScreen> {
         children: [
           _FeedHeader(
             search: _search,
-            onSubmitted: (value) => state.setQuery(value),
-            onCleared: () => state.setQuery(''),
+            onSubmitted: (value) => state.events.setQuery(value),
+            onCleared: () => state.events.setQuery(''),
           ),
-          _CategoryStrip(active: _showPast ? '' : state.category, onTap: (key) {
+          _CategoryStrip(active: _showPast ? '' : state.events.category, onTap: (key) {
             setState(() => _showPast = false);
-            state.setCategory(key);
+            state.events.setCategory(key);
           }),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
             child: _FilterBar(
               showPast: _showPast,
-              sort: state.sort,
+              sort: state.events.sort,
               onTogglePast: (value) => setState(() => _showPast = value),
-              onSort: state.setSort,
+              onSort: state.events.setSort,
             ),
           ),
           Expanded(
@@ -80,7 +81,7 @@ class _FeedHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
+    final state = AppScope.of(context);
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -110,7 +111,7 @@ class _FeedHeader extends StatelessWidget {
                 ),
               ),
               IconButton(
-                onPressed: () => state.resetFilters(),
+                onPressed: () => state.events.resetFilters(),
                 icon: const Icon(Icons.tune_rounded, size: 21),
                 tooltip: 'Réinitialiser les filtres',
               ),
@@ -167,14 +168,14 @@ class CityPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
+    final state = AppScope.of(context);
     return Padding(
       padding: EdgeInsets.only(left: compact ? 4 : 0, right: 4),
       child: PopupMenuButton<String>(
         tooltip: 'Choisir une ville',
         position: PopupMenuPosition.under,
         offset: const Offset(0, 6),
-        onSelected: state.setCity,
+        onSelected: state.events.setCity,
         itemBuilder: (context) => [
           for (final city in kCities)
             PopupMenuItem(
@@ -182,11 +183,11 @@ class CityPicker extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    city.name == state.city
+                    city.name == state.events.city
                         ? Icons.radio_button_checked_rounded
                         : Icons.radio_button_unchecked_rounded,
                     size: 17,
-                    color: city.name == state.city
+                    color: city.name == state.events.city
                         ? AppColors.primary
                         : AppColors.inkFaint,
                   ),
@@ -207,7 +208,7 @@ class CityPicker extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                state.city == 'Tunis'
+                state.events.city == 'Tunis'
                     ? Icons.location_city_rounded
                     : Icons.place_rounded,
                 size: 15,
@@ -215,7 +216,7 @@ class CityPicker extends StatelessWidget {
               ),
               const SizedBox(width: 5),
               Text(
-                state.city,
+                state.events.city,
                 style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
@@ -440,7 +441,7 @@ class _NoResults extends StatelessWidget {
                 label: 'Réinitialiser les filtres',
                 icon: Icons.refresh_rounded,
                 compact: true,
-                onPressed: () => AppStateScope.of(context).resetFilters(),
+                onPressed: () => AppScope.of(context).events.resetFilters(),
               ),
             ),
           ],
@@ -458,9 +459,9 @@ class EventFeedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
-    final rating = state.ratingOf(event);
-    final reviews = state.reviewCountOf(event);
+    final state = AppScope.of(context);
+    final rating = state.events.ratingOf(event);
+    final reviews = state.events.reviewCountOf(event);
 
     return AppCard(
       padding: const EdgeInsets.all(10),
@@ -472,8 +473,8 @@ class EventFeedCard extends StatelessWidget {
             event: event,
             height: 138,
             price: event.bestPrice,
-            favourite: state.isFavourite(event.id),
-            onFavourite: () => state.toggleFavourite(event.id),
+            favourite: state.events.isFavourite(event.id),
+            onFavourite: () => state.events.toggleFavourite(event.id),
           ),
           const SizedBox(height: 11),
           Text(

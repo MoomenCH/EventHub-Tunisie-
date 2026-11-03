@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/app_state.dart';
+import '../providers/app_providers.dart';
 import '../main.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
@@ -19,8 +19,8 @@ class _OrganizerDashboardState extends State<OrganizerDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
-    final all = state.organizerEvents;
+    final state = AppScope.of(context);
+    final all = state.events.organizerEvents;
     final onSale = all.where((e) => e.effectiveStatus != EventStatus.past).toList();
     final finished = all.where((e) => e.effectiveStatus == EventStatus.past).toList();
     final shown = _onSale ? onSale : finished;
@@ -56,7 +56,7 @@ class _OrganizerDashboardState extends State<OrganizerDashboard> {
                         child: Icon(Icons.notifications_none_rounded, size: 22),
                       ),
                     ),
-                    Avatar(initials: state.user?.initials ?? 'EP', size: 32),
+                    Avatar(initials: state.auth.user?.initials ?? 'EP', size: 32),
                     const SizedBox(width: 8),
                   ],
                 ),
@@ -87,7 +87,7 @@ class _OrganizerDashboardState extends State<OrganizerDashboard> {
                           const SizedBox(width: 9),
                           Expanded(
                             child: StatCard(
-                              value: '${state.organizerTicketsSold}',
+                              value: '${state.events.organizerTicketsSold}',
                               label: 'Billets vendus',
                               icon: Icons.confirmation_number_rounded,
                               color: AppColors.info,
@@ -96,7 +96,7 @@ class _OrganizerDashboardState extends State<OrganizerDashboard> {
                           const SizedBox(width: 9),
                           Expanded(
                             child: StatCard(
-                              value: _compactDt(state.organizerRevenue),
+                              value: _compactDt(state.events.organizerRevenue),
                               label: 'Recettes nettes',
                               icon: Icons.account_balance_wallet_rounded,
                               color: AppColors.success,
@@ -240,7 +240,7 @@ class _OrganizerEventRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
+    final state = AppScope.of(context);
     final daysLeft = event.startsAt.difference(DateTime.now()).inDays;
 
     return AppCard(
@@ -375,7 +375,7 @@ class _OrganizerEventRow extends StatelessWidget {
                     ),
                   );
                   if (ok == true && context.mounted) {
-                    state.archiveEvent(event.id);
+                    state.events.archiveEvent(event.id);
                     ScaffoldMessenger.of(context)
                       ..hideCurrentSnackBar()
                       ..showSnackBar(
@@ -540,13 +540,13 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     setState(() => _publishing = true);
     Future.delayed(const Duration(milliseconds: 700), () {
       if (!mounted) return;
-      final state = AppStateScope.of(context);
+      final state = AppScope.of(context);
       final editing = widget.editing;
       final price = _free ? 0.0 : double.tryParse(_price.text.trim()) ?? 0;
       final capacity = int.tryParse(_capacity.text.trim()) ?? 0;
 
       if (editing == null) {
-        state.publishEvent(
+        state.events.publishEvent(
           title: _title.text.trim(),
           tagline: _tagline.text.trim(),
           categoryKey: _categoryKey,
@@ -558,7 +558,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           description: _description.text.trim(),
         );
       } else {
-        state.updateEvent(
+        state.events.updateEvent(
           editing.copyWith(
             title: _title.text.trim(),
             tagline: _tagline.text.trim(),
@@ -634,7 +634,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                 tooltip: 'Aide',
               ),
               Avatar(
-                initials: AppStateScope.of(context).user?.initials ?? 'EP',
+                initials: AppScope.of(context).auth.user?.initials ?? 'EP',
                 size: 32,
               ),
               const SizedBox(width: 8),
@@ -1242,9 +1242,9 @@ class ManageEventScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
-    final live = state.eventById(event.id) ?? event;
-    final buyers = state.allBookings
+    final state = AppScope.of(context);
+    final live = state.events.eventById(event.id) ?? event;
+    final buyers = state.reservations.allBookings
         .where((b) => b.eventId == live.id && b.status != BookingStatus.cancelled)
         .toList();
 

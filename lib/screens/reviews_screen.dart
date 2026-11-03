@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/app_state.dart';
+import '../providers/app_providers.dart';
 import '../services/seed_data.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
@@ -12,9 +12,9 @@ class MyReviewsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
-    final mine = state.myReviews;
-    final pending = state.reviewableEvents;
+    final state = AppScope.of(context);
+    final mine = state.reviews.myReviews;
+    final pending = state.reviews.reviewableEvents;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -151,8 +151,8 @@ class ReviewTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
-    final event = showEvent ? state.eventById(review.eventId) : null;
+    final state = AppScope.of(context);
+    final event = showEvent ? state.events.eventById(review.eventId) : null;
 
     return AppCard(
       child: Column(
@@ -162,7 +162,7 @@ class ReviewTile extends StatelessWidget {
             children: [
               Avatar(
                 initials: review.isMine
-                    ? (state.user?.initials ?? 'YS')
+                    ? (state.auth.user?.initials ?? 'YS')
                     : review.author.characters.take(2).toString(),
                 size: 34,
                 color: review.isMine ? AppColors.primary : AppColors.info,
@@ -243,7 +243,7 @@ class ReviewTile extends StatelessWidget {
               ),
               const Spacer(),
               OutlinedButton.icon(
-                onPressed: review.markedHelpful ? null : () => state.markHelpful(review.id),
+                onPressed: review.markedHelpful ? null : () => state.reviews.markHelpful(review.id),
                 style: OutlinedButton.styleFrom(
                   visualDensity: VisualDensity.compact,
                   side: BorderSide(
@@ -315,7 +315,7 @@ class _LeaveReviewSheetState extends State<LeaveReviewSheet> {
     setState(() => _saving = true);
     Future.delayed(const Duration(milliseconds: 550), () {
       if (!mounted) return;
-      AppStateScope.of(context).addReview(
+      AppScope.of(context).reviews.addReview(
         eventId: widget.eventId,
         rating: _rating,
         body: _text.text.trim(),
@@ -327,8 +327,8 @@ class _LeaveReviewSheetState extends State<LeaveReviewSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
-    final event = state.eventById(widget.eventId);
+    final state = AppScope.of(context);
+    final event = state.events.eventById(widget.eventId);
     if (event == null) return const SizedBox.shrink();
 
     final label = switch (_rating) {

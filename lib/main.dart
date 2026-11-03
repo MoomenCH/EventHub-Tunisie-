@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-import 'data/app_state.dart';
+import 'providers/app_providers.dart';
 import 'models/models.dart';
 import 'screens/auth_screens.dart';
 import 'screens/main_shell.dart';
@@ -12,18 +12,18 @@ import 'screens/reviews_screen.dart';
 import 'theme/app_theme.dart';
 
 void main() {
-  runApp(EventHubApp(state: AppState()));
+  runApp(EventHubApp(providers: AppProviders()));
 }
 
 class EventHubApp extends StatelessWidget {
-  const EventHubApp({super.key, required this.state});
+  const EventHubApp({super.key, required this.providers});
 
-  final AppState state;
+  final AppProviders providers;
 
   @override
   Widget build(BuildContext context) {
-    return AppStateScope(
-      state: state,
+    return AppScope(
+      providers: providers,
       child: MaterialApp(
         title: 'EventHub Tunisie',
         debugShowCheckedModeBanner: false,

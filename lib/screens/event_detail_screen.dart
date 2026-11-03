@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../data/app_state.dart';
+import '../providers/app_providers.dart';
 import '../main.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
@@ -16,12 +16,12 @@ class EventDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
+    final state = AppScope.of(context);
     // Re-read from the store so sold-seat updates land after a booking.
-    final live = state.eventById(event.id) ?? event;
-    final rating = state.ratingOf(live);
-    final reviewCount = state.reviewCountOf(live);
-    final reviews = state.reviewsFor(live.id);
+    final live = state.events.eventById(event.id) ?? event;
+    final rating = state.events.ratingOf(live);
+    final reviewCount = state.events.reviewCountOf(live);
+    final reviews = state.reviews.reviewsFor(live.id);
     final status = live.effectiveStatus;
     final bookable = status != EventStatus.past && status != EventStatus.soldOut;
 
@@ -282,7 +282,7 @@ class _DetailAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
+    final state = AppScope.of(context);
     return SliverAppBar(
       expandedHeight: 250,
       pinned: true,
@@ -298,11 +298,11 @@ class _DetailAppBar extends StatelessWidget {
       ),
       actions: [
         _CircleAction(
-          icon: state.isFavourite(event.id)
+          icon: state.events.isFavourite(event.id)
               ? Icons.favorite_rounded
               : Icons.favorite_border_rounded,
-          color: state.isFavourite(event.id) ? AppColors.danger : null,
-          onPressed: () => state.toggleFavourite(event.id),
+          color: state.events.isFavourite(event.id) ? AppColors.danger : null,
+          onPressed: () => state.events.toggleFavourite(event.id),
         ),
         _CircleAction(
           icon: Icons.ios_share_rounded,
@@ -314,7 +314,7 @@ class _DetailAppBar extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.only(right: 12, left: 4),
-          child: Avatar(initials: state.user?.initials ?? 'E', size: 34),
+          child: Avatar(initials: state.auth.user?.initials ?? 'E', size: 34),
         ),
       ],
       flexibleSpace: FlexibleSpaceBar(

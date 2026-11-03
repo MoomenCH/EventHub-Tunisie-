@@ -1,19 +1,19 @@
-import 'package:eventhub_tunisie/data/app_state.dart';
 import 'package:eventhub_tunisie/main.dart';
+import 'package:eventhub_tunisie/providers/app_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  Future<AppState> bootApp(WidgetTester tester) async {
+  Future<AppProviders> bootApp(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final state = AppState();
-    await tester.pumpWidget(EventHubApp(state: state));
+    final providers = AppProviders();
+    await tester.pumpWidget(EventHubApp(providers: providers));
     await tester.pumpAndSettle();
-    return state;
+    return providers;
   }
 
   Future<void> tapAt(WidgetTester tester, Finder finder) async {
@@ -45,8 +45,8 @@ void main() {
 
     await tapAt(tester, find.widgetWithText(InkWell, 'Se connecter'));
 
-    expect(state.isSignedIn, isTrue);
-    expect(state.user?.fullName, 'Yassine Ben Salem');
+    expect(state.auth.isSignedIn, isTrue);
+    expect(state.auth.user?.fullName, 'Yassine Ben Salem');
     expect(find.byIcon(Icons.home_rounded), findsWidgets);
     expect(find.text('Rechercher un événement...'), findsOneWidget);
   });
@@ -56,8 +56,8 @@ void main() {
 
     await tapAt(tester, find.text("Continuer en tant qu'invité"));
 
-    expect(state.isSignedIn, isTrue);
-    expect(state.user?.fullName, 'Visiteur');
+    expect(state.auth.isSignedIn, isTrue);
+    expect(state.auth.user?.fullName, 'Invité');
     expect(find.text('Accueil'), findsOneWidget);
     expect(find.text('Réservations'), findsOneWidget);
   });
@@ -83,7 +83,7 @@ void main() {
     await tapAt(tester, find.textContaining("J'accepte les"));
     await tapAt(tester, find.text("S'inscrire"));
 
-    expect(state.isOrganizer, isTrue);
+    expect(state.auth.isOrganizer, isTrue);
     expect(find.text('APERÇU ORGANISATEUR'), findsOneWidget);
     expect(find.text('Recettes nettes'), findsOneWidget);
     expect(find.byIcon(Icons.add_circle_outline_rounded), findsOneWidget);

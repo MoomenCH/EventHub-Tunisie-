@@ -1,0 +1,360 @@
+import 'package:eventhub_tunisie/models/models.dart';
+import 'package:eventhub_tunisie/providers/app_providers.dart';
+import 'package:eventhub_tunisie/services/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('BookingService', () {
+    test('book() adds a booking and consumes seats', () {
+      final state = AppProviders();
+      final event = state.events.eventById('ev-carthage')!;
+      final before = event.sold;
+      final tier = event.seatTiers.first;
+
+      final booking = state.reservations.book(
+        event: event,
+        tier: tier,
+        seats: 2,
+        attendeeName: 'Yassine Ben Salem',
+      );
+
+      final live = state.events.eventById(event.id)!;
+      expect(live.sold, before + 2);
+      expect(booking.seats, 2);
+      expect(booking.total, tier.price * 2);
+      expect(booking.status, BookingStatus.confirmed);
+      expect(
+        state.reservations.upcomingBookings.map((b) => b.id),
+        contains(booking.id),
+      );
+    });
+
+    test('cancelling a confirmed booking releases its seats', () {
+      final state = AppProviders();
+      final confirmed = state.reservations.allBookings.firstWhere(
+        (b) => b.status == BookingStatus.confirmed,
+      );
+      final event = state.events.eventById(confirmed.eventId)!;
+      final before = event.sold;
+
+      state.reservations.cancelBooking(confirmed.id);
+
+      expect(state.events.eventById(event.id)!.sold, before - confirmed.seats);
+      expect(
+        state.reservations.bookingById(confirmed.id)!.status,
+        BookingStatus.cancelled,
+      );
+      expect(
+        state.reservations.upcomingBookings.map((b) => b.id),
+        isNot(contains(confirmed.id)),
+      );
+    });
+
+    test('cancelling a pending hold leaves the sold count untouched', () {
+      final state = AppProviders();
+      final pending = state.reservations.cancellableBookings.first;
+      final event = state.events.eventById(pending.eventId)!;
+      final before = event.sold;
+
+      state.reservations.cancelBooking(pending.id);
+
+      expect(state.events.eventById(event.id)!.sold, before);
+    });
+
+    test('a pending booking is held, not sold, until payment', () {
+      final state = AppProviders();
+      final event = state.events.eventById('ev-carthage')!;
+      final before = event.sold;
+
+      final held = state.reservations.book(
+        event: event,
+        tier: event.seatTiers.first,
+        seats: 2,
+        attendeeName: 'Amel',
+        status: BookingStatus.pending,
+      );
+
+      expect(state.events.eventById(event.id)!.sold, before);
+
+      expect(state.reservations.confirmBooking(held.id), isTrue);
+      expect(state.events.eventById(event.id)!.sold, before + 2);
+    });
+  });
+
+  group('EventService', () {
+    test('visibleEvents hides past events and honours the category filter', () {
+      final state = AppProviders();
+      expect(
+        state.events.visibleEvents.every(
+          (e) => e.effectiveStatus != EventStatus.past,
+        ),
+        isTrue,
+      );
+
+      state.events.setCategory('sportif');
+      expect(state.events.visibleEvents, isNotEmpty);
+      expect(
+        state.events.visibleEvents.every((e) => e.categoryKey == 'sportif'),
+        isTrue,
+      );
+    });
+
+    test('search matches venue and headliner, not only the title', () {
+      final state = AppProviders();
+      state.events.setQuery('Radès');
+      expect(
+        state.events.visibleEvents.map((e) => e.id),
+        contains('ev-derby'),
+      );
+    });
+
+    test('sorting by price is ascending within a neutral city', () {
+      // The feed boosts the selected city to the top, so use a city with no
+      // events to observe the raw price ordering.
+      final state = AppProviders()
+        ..events.setCity('Kef')
+        ..events.setSort(SortLabel.byPrice);
+      final prices = state.events.visibleEvents.map((e) => e.bestPrice).toList();
+      expect(prices, isNotEmpty);
+      expect(prices, orderedEquals(prices.toList()..sort()));
+    });
+
+    test('publishing an event adds it to the organiser portfolio', () {
+      final state = AppProviders();
+      final before = state.events.organizerEvents.length;
+
+      final created = state.events.publishEvent(
+        title: 'Nuit du Oud de Sidi Bou Saïd',
+        tagline: 'Musique arabo-andalouse',
+        categoryKey: 'culturel',
+        city: 'Sidi Bou Saïd',
+        venue: 'Dar El Annabi',
+        startsAt: DateTime.now().add(const Duration(days: 12)),
+        price: 22,
+        capacity: 120,
+        description: 'Une soirée consacrée au oud et à la nouba.',
+      );
+
+      expect(state.events.organizerEvents.length, before + 1);
+      expect(state.events.visibleEvents.map((e) => e.id), contains(created.id));
+      expect(created.revenue, 0);
+    });
+
+    test('organiser totals stay in sync with the catalogue', () {
+      final state = AppProviders();
+      final events = state.events.organizerEvents;
+
+      expect(
+        state.events.organizerTicketsSold,
+        events.fold<int>(0, (sum, e) => sum + e.sold),
+      );
+      expect(
+        state.events.organizerRevenue,
+        events.fold<double>(0, (sum, e) => sum + e.revenue),
+      );
+    });
+  });
+
+  group('ReviewService', () {
+    test('a published review lifts the event rating', () {
+      final state = AppProviders();
+      final event = state.events.eventById('ev-derby')!;
+      final before = state.events.ratingOf(event);
+
+      state.reviews.addReview(
+        eventId: event.id,
+        rating: 1,
+        body: 'Trop long en tribune.',
+        themes: const [],
+      );
+
+      expect(state.events.ratingOf(event), lessThan(before));
+      expect(state.events.reviewCountOf(event), event.reviewCount + 1);
+      expect(state.reviews.hasReviewed(event.id), isTrue);
+    });
+
+    test('an event can only be reviewed once by the signed-in member', () {
+      final state = AppProviders();
+      expect(state.reviews.reviewableEvents, isNotEmpty);
+      final first = state.reviews.reviewableEvents.first;
+
+      state.reviews.addReview(
+        eventId: first.id,
+        rating: 5,
+        body: 'Soirée parfaite du début à la fin.',
+        themes: const ['Ambiance'],
+      );
+
+      expect(
+        state.reviews.reviewableEvents.map((e) => e.id),
+        isNot(contains(first.id)),
+      );
+    });
+  });
+
+  group('AuthService', () {
+    test('switching role changes the organiser workspace', () {
+      final state = AppProviders();
+      state.auth.signIn(email: AuthService.demoEmail, password: 'eventhub2026');
+      expect(state.auth.isOrganizer, isFalse);
+
+      state.auth.switchRole(UserRole.organizer);
+      expect(state.auth.isOrganizer, isTrue);
+    });
+
+    test('sign-in rejects a malformed email and a short password', () {
+      final auth = AuthService();
+      expect(auth.signIn(email: 'pas-un-email', password: 'eventhub2026').error,
+          'Adresse email invalide');
+      expect(auth.signIn(email: 'amel@eventhub.tn', password: '123').error,
+          'Mot de passe : 6 caractères minimum');
+    });
+
+    test('the demo account keeps its known identity', () {
+      final auth = AuthService();
+      final result = auth.signIn(
+        email: AuthService.demoEmail,
+        password: 'eventhub2026',
+      );
+      expect(result.user?.fullName, 'Yassine Ben Salem');
+    });
+
+    test('registering twice with the same email is refused', () {
+      final auth = AuthService();
+      auth.register(
+        fullName: 'Amel Trabelsi',
+        email: 'amel@eventhub.tn',
+        password: 'eventhub2026',
+        role: UserRole.organizer,
+      );
+      final second = auth.register(
+        fullName: 'Amel Trabelsi',
+        email: 'amel@eventhub.tn',
+        password: 'eventhub2026',
+        role: UserRole.organizer,
+      );
+      expect(second.error, 'Ce compte existe déjà');
+    });
+  });
+
+  group('Rights', () {
+    test('an attendee cannot modify an event', () {
+      final state = AppProviders();
+      state.auth.signIn(email: AuthService.demoEmail, password: 'eventhub2026');
+      final event = state.events.eventById('ev-carthage')!;
+
+      expect(state.events.canManage(event.id), isFalse);
+      expect(state.events.updateEvent(event.copyWith(title: 'X')), isFalse);
+    });
+
+    test('an organiser only modifies events they own', () {
+      final state = AppProviders();
+      state.auth.signIn(email: AuthService.demoEmail, password: 'eventhub2026');
+      state.auth.switchRole(UserRole.organizer);
+
+      expect(state.events.canManage('ev-carthage'), isTrue);
+      expect(state.events.canManage('ev-derby'), isFalse);
+      expect(state.events.organizerEvents, isNotEmpty);
+    });
+  });
+
+  group('MapService', () {
+    test('projects Tunis inside the frame and keeps the aspect ratio', () {
+      const map = MapService();
+      final tunis = map.normalize(const GeoPoint(36.8065, 10.1815));
+      expect(tunis.x, inInclusiveRange(0.5, 0.9));
+      expect(tunis.y, inInclusiveRange(0.0, 0.2));
+      expect(map.aspectRatio, inInclusiveRange(0.4, 0.6));
+    });
+
+    test('zones group venues by region', () {
+      const map = MapService();
+      final events = [
+        AppEvent(
+          id: 'a',
+          title: 'A',
+          tagline: '',
+          categoryKey: 'culturel',
+          city: 'La Marsa',
+          venue: 'Plage',
+          address: '',
+          startsAt: DateTime.now(),
+          timeLabel: '20:00',
+          price: 10,
+          capacity: 10,
+          sold: 0,
+          rating: 0,
+          reviewCount: 0,
+          description: '',
+        ),
+        AppEvent(
+          id: 'b',
+          title: 'B',
+          tagline: '',
+          categoryKey: 'sportif',
+          city: 'Sfax',
+          venue: 'Stade',
+          address: '',
+          startsAt: DateTime.now(),
+          timeLabel: '20:00',
+          price: 10,
+          capacity: 10,
+          sold: 0,
+          rating: 0,
+          reviewCount: 0,
+          description: '',
+        ),
+      ];
+
+      expect(map.inZone(events, 'grand-tunis').map((e) => e.id), ['a']);
+      expect(map.inZone(events, 'sud').map((e) => e.id), ['b']);
+      expect(map.inZone(events, 'toutes').length, 2);
+    });
+
+    test('a tap on the map snaps to the nearest venue city', () {
+      const map = MapService();
+      final snapped = map.nearestCity(const GeoPoint(36.85, 10.30));
+      expect(snapped?.name, anyOf('Carthage', 'Sidi Bou Saïd', 'La Marsa'));
+    });
+  });
+
+  group('PaymentService', () {
+    const payment = PaymentService();
+
+    test('a valid card is approved with a reference', () async {
+      final result = await payment.pay(
+        method: 'Carte bancaire',
+        amount: 70,
+        cardNumber: '4242 4242 4242 4242',
+        cardHolder: 'Yassine Ben Salem',
+      );
+      expect(result.isApproved, isTrue);
+      expect(result.reference, startsWith('CB-'));
+    });
+
+    test('the sandbox refusal card is declined', () async {
+      final result = await payment.pay(
+        method: 'Carte bancaire',
+        amount: 70,
+        cardNumber: '4000 0000 0000 0002',
+        cardHolder: 'Yassine Ben Salem',
+      );
+      expect(result.status, PaymentStatus.declined);
+    });
+
+    test('paying at the gate leaves the order awaiting on-site settlement', () async {
+      final result = await payment.pay(method: "Paiement à l'entrée", amount: 35);
+      expect(result.isAwaitingOnSite, isTrue);
+    });
+
+    test('a mobile payment needs eight digits', () async {
+      final result = await payment.pay(
+        method: 'Konnect',
+        amount: 20,
+        phone: '12345',
+        carrier: 'Ooredoo',
+      );
+      expect(result.status, PaymentStatus.declined);
+    });
+  });
+}

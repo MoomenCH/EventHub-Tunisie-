@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/app_state.dart';
+import '../providers/app_providers.dart';
 import '../main.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
@@ -145,14 +145,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _openWithCategory(String categoryKey) {
-    AppStateScope.of(context).setCategory(categoryKey);
+    AppScope.of(context).events.setCategory(categoryKey);
     Nav.toShell(context, tab: 0);
   }
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
-    final slides = state.featuredEvents;
+    final state = AppScope.of(context);
+    final slides = state.events.featuredEvents;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -262,11 +262,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               Center(
                 child: TextButton.icon(
                   onPressed: () {
-                    AppStateScope.of(context).signIn(
-                      fullName: 'Visiteur',
-                      email: 'invite@example.tn',
-                      guest: true,
-                    );
+                    AppScope.of(context).auth.signInAsGuest();
                     Nav.toShell(context);
                   },
                   icon: const Icon(Icons.arrow_forward_rounded, size: 17),
@@ -477,19 +473,25 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _busy = true);
     Future.delayed(const Duration(milliseconds: 700), () {
       if (!mounted) return;
-      AppStateScope.of(context).signIn(
-        fullName: 'Yassine Ben Salem',
+      final result = AppScope.of(context).auth.signIn(
         email: _email.text.trim(),
+        password: _password.text,
       );
+      if (!result.isSuccess) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(result.error!)));
+        return;
+      }
       Nav.toShell(context);
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
-    final highlight = state.upcomingEvents.isNotEmpty
-        ? state.upcomingEvents.first
+    final state = AppScope.of(context);
+    final highlight = state.events.upcomingEvents.isNotEmpty
+        ? state.events.upcomingEvents.first
         : null;
 
     return _AuthScaffold(
@@ -738,11 +740,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _busy = true);
     Future.delayed(const Duration(milliseconds: 700), () {
       if (!mounted) return;
-      AppStateScope.of(context).signIn(
+      final result = AppScope.of(context).auth.register(
         fullName: _name.text.trim(),
         email: _email.text.trim(),
+        password: _password.text,
         role: _role,
       );
+      if (!result.isSuccess) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(result.error!)));
+        return;
+      }
       Nav.toShell(context, tab: _role == UserRole.organizer ? 0 : 3);
     });
   }

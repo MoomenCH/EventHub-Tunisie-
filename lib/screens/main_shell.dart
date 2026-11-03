@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/app_state.dart';
+import '../providers/app_providers.dart';
 import '../main.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
@@ -25,8 +25,8 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
-    final organizer = state.isOrganizer;
+    final state = AppScope.of(context);
+    final organizer = state.auth.isOrganizer;
 
     final tabs = organizer
         ? const [
@@ -91,8 +91,8 @@ void goTab(
   required int forAttendee,
   int? forOrganizer,
 }) {
-  final state = AppStateScope.of(context);
-  final index = state.isOrganizer ? (forOrganizer ?? forAttendee) : forAttendee;
+  final state = AppScope.of(context);
+  final index = state.auth.isOrganizer ? (forOrganizer ?? forAttendee) : forAttendee;
   final shell = ShellScope.maybeOf(context);
   if (shell != null) {
     shell.go(index);
@@ -166,8 +166,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
-    final events = state.upcomingEvents;
+    final state = AppScope.of(context);
+    final events = state.events.upcomingEvents;
     final daysWithEvents = events
         .where((e) => e.startsAt.year == _month.year && e.startsAt.month == _month.month)
         .map((e) => e.startsAt.day)
@@ -527,9 +527,9 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
-    final user = state.user;
-    final organizer = state.isOrganizer;
+    final state = AppScope.of(context);
+    final user = state.auth.user;
+    final organizer = state.auth.isOrganizer;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -544,7 +544,7 @@ class ProfileScreen extends StatelessWidget {
                 Avatar(initials: user?.initials ?? 'E', size: 62),
                 const SizedBox(height: 10),
                 Text(
-                  state.displayName,
+                  state.auth.displayName,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 Text(
@@ -565,7 +565,7 @@ class ProfileScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: StatCard(
-                        value: '${state.upcomingBookings.length}',
+                        value: '${state.reservations.upcomingBookings.length}',
                         label: 'Billets à venir',
                         icon: Icons.confirmation_number_rounded,
                       ),
@@ -573,7 +573,7 @@ class ProfileScreen extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: StatCard(
-                        value: '${state.myReviews.length}',
+                        value: '${state.reviews.myReviews.length}',
                         label: 'Avis publiés',
                         icon: Icons.rate_review_rounded,
                         color: AppColors.warning,
@@ -582,7 +582,7 @@ class ProfileScreen extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: StatCard(
-                        value: '${state.favourites.length}',
+                        value: '${state.events.favourites.length}',
                         label: 'Favoris',
                         icon: Icons.favorite_rounded,
                         color: AppColors.danger,
@@ -615,7 +615,7 @@ class ProfileScreen extends StatelessWidget {
                     ],
                     selected: {user?.role ?? UserRole.attendee},
                     onSelectionChanged: (values) {
-                      state.switchRole(values.first);
+                      state.auth.switchRole(values.first);
                       if (!organizer) {
                         ScaffoldMessenger.of(context)
                           ..hideCurrentSnackBar()
@@ -630,9 +630,9 @@ class ProfileScreen extends StatelessWidget {
                   icon: Icons.place_rounded,
                   label: 'Ville par défaut',
                   trailing: InlineDropdown(
-                    value: state.city,
+                    value: state.events.city,
                     items: kCities.map((c) => c.name).toList(),
-                    onChanged: state.setCity,
+                    onChanged: state.events.setCity,
                   ),
                 ),
                 _ProfileRow(
@@ -659,20 +659,20 @@ class ProfileScreen extends StatelessWidget {
                 _ProfileRow(
                   icon: Icons.confirmation_number_rounded,
                   label: 'Mes réservations',
-                  trailing: Tag(label: '${state.activeBookingCount}', dense: true),
+                  trailing: Tag(label: '${state.reservations.activeBookingCount}', dense: true),
                   onTap: () => goTab(context, forAttendee: 2, forOrganizer: 2),
                 ),
                 _ProfileRow(
                   icon: Icons.rate_review_rounded,
                   label: 'Mes avis',
-                  trailing: Tag(label: '${state.myReviews.length}', dense: true),
+                  trailing: Tag(label: '${state.reviews.myReviews.length}', dense: true),
                   onTap: () => Nav.toReviews(context),
                 ),
                 if (organizer)
                   _ProfileRow(
                     icon: Icons.storefront_rounded,
                     label: 'Mes événements',
-                    trailing: Tag(label: '${state.organizerEvents.length}', dense: true),
+                    trailing: Tag(label: '${state.events.organizerEvents.length}', dense: true),
                     onTap: () => goTab(context, forAttendee: 0, forOrganizer: 0),
                   ),
                 _ProfileRow(
@@ -690,7 +690,7 @@ class ProfileScreen extends StatelessWidget {
             icon: Icons.logout_rounded,
             foreground: AppColors.danger,
             onPressed: () {
-              state.signOut();
+              state.auth.signOut();
               Nav.toOnboarding(context);
             },
           ),

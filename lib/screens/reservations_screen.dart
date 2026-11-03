@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/app_state.dart';
+import '../providers/app_providers.dart';
 import '../main.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
@@ -21,8 +21,8 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
-    final bookings = _upcoming ? state.upcomingBookings : state.pastBookings;
+    final state = AppScope.of(context);
+    final bookings = _upcoming ? state.reservations.upcomingBookings : state.reservations.pastBookings;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -47,7 +47,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                       icon: const Icon(Icons.refresh_rounded, size: 21),
                       tooltip: 'Rafraîchir',
                     ),
-                    Avatar(initials: state.user?.initials ?? 'E', size: 32),
+                    Avatar(initials: state.auth.user?.initials ?? 'E', size: 32),
                     const SizedBox(width: 10),
                   ],
                 ),
@@ -58,7 +58,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                       Text('Mes Réservations', style: Theme.of(context).textTheme.titleLarge),
                       const SizedBox(width: 7),
                       Tag(
-                        label: '${state.activeBookingCount}',
+                        label: '${state.reservations.activeBookingCount}',
                         dense: true,
                         solid: true,
                       ),
@@ -69,8 +69,8 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: _Segments(
                     upcoming: _upcoming,
-                    upcomingCount: state.upcomingBookings.length,
-                    pastCount: state.pastBookings.length,
+                    upcomingCount: state.reservations.upcomingBookings.length,
+                    pastCount: state.reservations.pastBookings.length,
                     onChanged: (value) => setState(() => _upcoming = value),
                   ),
                 ),
@@ -215,8 +215,8 @@ class _ReservationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
-    final event = state.eventById(booking.eventId);
+    final state = AppScope.of(context);
+    final event = state.events.eventById(booking.eventId);
     if (event == null) return const SizedBox.shrink();
 
     final daysLeft = event.startsAt.difference(DateTime.now()).inDays;
@@ -311,7 +311,7 @@ class _ReservationCard extends StatelessWidget {
                   ),
                 )
               else if (event.effectiveStatus == EventStatus.past &&
-                  !state.hasReviewed(event.id))
+                  !state.reviews.hasReviewed(event.id))
                 Expanded(
                   child: GhostButton(
                     label: 'Laisser un avis',
@@ -340,7 +340,7 @@ class _ReservationCard extends StatelessWidget {
 
   Future<void> _confirmCancel(
     BuildContext context,
-    AppState state,
+    AppProviders state,
     Booking booking,
     AppEvent event,
   ) async {
@@ -368,7 +368,7 @@ class _ReservationCard extends StatelessWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    state.cancelBooking(booking.id);
+    state.reservations.cancelBooking(booking.id);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-import '../data/app_state.dart';
+import '../providers/app_providers.dart';
 import '../services/seed_data.dart';
 import '../main.dart';
 import '../models/models.dart';
@@ -48,7 +48,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   @override
   void initState() {
     super.initState();
-    final user = AppStateScope.of(context).user;
+    final user = AppScope.of(context).auth.user;
     _holder.text = user?.fullName ?? '';
   }
 
@@ -81,13 +81,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
     setState(() => _paying = true);
     Future.delayed(const Duration(milliseconds: 900), () {
       if (!mounted) return;
-      final state = AppStateScope.of(context);
-      final booking = state.book(
+      final state = AppScope.of(context);
+      final booking = state.reservations.book(
         event: widget.event,
         tier: _tier,
         seats: _seats,
         attendeeName: _holder.text.trim().isEmpty
-            ? state.displayName
+            ? state.auth.displayName
             : _holder.text.trim(),
       );
       setState(() {
@@ -100,8 +100,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
-    final live = state.eventById(widget.event.id) ?? widget.event;
+    final state = AppScope.of(context);
+    final live = state.events.eventById(widget.event.id) ?? widget.event;
     final booking = _result;
 
     return Scaffold(
@@ -111,7 +111,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           PageHeader(
             title: _step == 2 ? 'Réservation Confirmée' : 'Mode De Paiement',
             actions: [
-              Avatar(initials: state.user?.initials ?? 'E', size: 32),
+              Avatar(initials: state.auth.user?.initials ?? 'E', size: 32),
               const SizedBox(width: 8),
             ],
           ),
@@ -1149,8 +1149,8 @@ class TicketScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
-    final event = state.eventById(booking.eventId);
+    final state = AppScope.of(context);
+    final event = state.events.eventById(booking.eventId);
     if (event == null) {
       return const Scaffold(body: Center(child: Text('Billet introuvable')));
     }
@@ -1246,7 +1246,7 @@ class TicketCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = AppStateScope.of(context);
+    final state = AppScope.of(context);
     final qrData = 'EVENTHUB|${booking.ref}|${event.id}|${booking.seats}';
 
     return AppCard(
@@ -1390,7 +1390,7 @@ class TicketCard extends StatelessWidget {
               ],
             ),
           ),
-          if (state.isOrganizer)
+          if (state.auth.isOrganizer)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: const BoxDecoration(
