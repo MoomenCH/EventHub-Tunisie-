@@ -1,5 +1,5 @@
 import '../models/models.dart';
-import 'seed_data.dart';
+import './seed_data.dart';
 
 /// Mutable in-memory tables backing the demo. Everything the services read
 /// and write lives here, so the whole app state can be rebuilt from scratch

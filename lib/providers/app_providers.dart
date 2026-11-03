@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
 
 import '../services/services.dart';
-import 'auth_provider.dart';
-import 'event_provider.dart';
-import 'reservation_provider.dart';
-import 'review_provider.dart';
+import './auth_provider.dart';
+import './event_provider.dart';
+import './reservation_provider.dart';
+import './review_provider.dart';
 
 /// Composition root: builds the services, wires the providers and relays
 /// their notifications so any listener rebuilds on a real change.

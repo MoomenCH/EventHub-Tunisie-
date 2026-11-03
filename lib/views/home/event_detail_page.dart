@@ -2,15 +2,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../providers/app_providers.dart';
-import '../main.dart';
-import '../models/models.dart';
-import '../theme/app_theme.dart';
-import '../widgets/common.dart';
-import 'reviews_screen.dart' show ReviewTile, MyReviewsScreen;
+import '../../providers/app_providers.dart';
+import '../../main.dart';
+import '../../models/models.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/common.dart';
+import '../user/my_reviews_page.dart' show ReviewTile, MyReviewsPage;
 
-class EventDetailScreen extends StatelessWidget {
-  const EventDetailScreen({super.key, required this.event});
+class EventDetailPage extends StatelessWidget {
+  const EventDetailPage({super.key, required this.event});
 
   final AppEvent event;
 
@@ -220,7 +220,7 @@ class EventDetailScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              RatingStars(rating: rating),
+                              StarRating(rating: rating),
                               const SizedBox(height: 4),
                               Text(
                                 '$reviewCount avis vérifiés • ${live.city}',
@@ -250,7 +250,7 @@ class EventDetailScreen extends StatelessWidget {
                 if (reviews.length > 3)
                   Center(
                     child: TextButton.icon(
-                      onPressed: () => Nav.push(context, const MyReviewsScreen()),
+                      onPressed: () => Nav.push(context, const MyReviewsPage()),
                       icon: const Icon(Icons.format_list_bulleted_rounded, size: 17),
                       label: Text('Voir les $reviewCount avis'),
                     ),

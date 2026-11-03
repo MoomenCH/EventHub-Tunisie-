@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../providers/app_providers.dart';
-import '../main.dart';
-import '../models/models.dart';
-import '../theme/app_theme.dart';
-import '../widgets/common.dart';
-import 'events_feed_screen.dart';
-import 'organizer_screens.dart';
-import 'reservations_screen.dart';
+import '../../providers/app_providers.dart';
+import '../../main.dart';
+import '../../models/models.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/common.dart';
+import '../home/event_list_page.dart';
+import '../organizer/organizer_pages.dart';
+import '../reservation/my_reservations_page.dart';
 
 /// Hosts the bottom navigation. Attendees and organisers get different tab
 /// sets, mirroring the two navigation bars in the mockups.
@@ -43,14 +43,14 @@ class _MainShellState extends State<MainShell> {
 
     final pages = organizer
         ? <Widget>[
-            const OrganizerDashboard(),
-            const CreateEventScreen(),
+            const MyEventsPage(),
+            const CreateEventPage(),
             const ProfileScreen(),
           ]
         : <Widget>[
-            const EventsFeedScreen(),
-            const CalendarScreen(),
-            const ReservationsScreen(),
+            const EventListPage(),
+            const CalendarPage(),
+            const MyReservationsPage(),
             const ProfileScreen(),
           ];
 
@@ -153,14 +153,14 @@ class PageHeader extends StatelessWidget {
   }
 }
 
-class CalendarScreen extends StatefulWidget {
-  const CalendarScreen({super.key});
+class CalendarPage extends StatefulWidget {
+  const CalendarPage({super.key});
 
   @override
-  State<CalendarScreen> createState() => _CalendarScreenState();
+  State<CalendarPage> createState() => _CalendarScreenState();
 }
 
-class _CalendarScreenState extends State<CalendarScreen> {
+class _CalendarScreenState extends State<CalendarPage> {
   late DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   DateTime? _selected;
 

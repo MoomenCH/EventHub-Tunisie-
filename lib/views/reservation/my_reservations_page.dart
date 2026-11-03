@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 
-import '../providers/app_providers.dart';
-import '../main.dart';
-import '../models/models.dart';
-import '../theme/app_theme.dart';
-import '../widgets/common.dart';
-import 'events_feed_screen.dart' show CityPicker;
-import 'main_shell.dart' show goTab;
-import 'payment_screen.dart' show TicketCard;
+import '../../providers/app_providers.dart';
+import '../../main.dart';
+import '../../models/models.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/common.dart';
+import '../home/event_list_page.dart' show CityPicker;
+import '../shell/main_shell.dart' show goTab;
+import './booking_page.dart' show TicketCard;
 
-class ReservationsScreen extends StatefulWidget {
-  const ReservationsScreen({super.key});
+class MyReservationsPage extends StatefulWidget {
+  const MyReservationsPage({super.key});
 
   @override
-  State<ReservationsScreen> createState() => _ReservationsScreenState();
+  State<MyReservationsPage> createState() => _ReservationsScreenState();
 }
 
-class _ReservationsScreenState extends State<ReservationsScreen> {
+class _ReservationsScreenState extends State<MyReservationsPage> {
   bool _upcoming = true;
 
   @override

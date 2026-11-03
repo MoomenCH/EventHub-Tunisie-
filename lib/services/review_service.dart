@@ -1,6 +1,6 @@
 import '../models/models.dart';
-import 'demo_database.dart';
-import 'event_service.dart';
+import './demo_database.dart';
+import './event_service.dart';
 
 /// Ratings and comments: who may review, what it does to the average.
 class ReviewService {

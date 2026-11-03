@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/models.dart';
 import '../services/review_service.dart';
-import 'auth_provider.dart';
+import './auth_provider.dart';
 
 /// Ratings and comments written by the member and by the community.
 class ReviewProvider extends ChangeNotifier {

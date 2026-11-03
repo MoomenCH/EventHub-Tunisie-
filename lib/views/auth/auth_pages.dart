@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../providers/app_providers.dart';
-import '../main.dart';
-import '../models/models.dart';
-import '../theme/app_theme.dart';
-import '../widgets/common.dart';
+import '../../providers/app_providers.dart';
+import '../../main.dart';
+import '../../models/models.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/common.dart';
 
 /// Shared chrome for the three entry screens: back chevron on the left,
 /// account avatar on the right, violet title.
@@ -127,14 +127,14 @@ class _CityFooter extends StatelessWidget {
   }
 }
 
-class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key});
+class OnboardingPage extends StatefulWidget {
+  const OnboardingPage({super.key});
 
   @override
-  State<OnboardingScreen> createState() => _OnboardingScreenState();
+  State<OnboardingPage> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
+class _OnboardingScreenState extends State<OnboardingPage> {
   final _page = PageController();
   int _index = 0;
 
@@ -250,13 +250,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               PrimaryButton(
                 label: 'Se connecter',
                 icon: Icons.login_rounded,
-                onPressed: () => Nav.push(context, const LoginScreen()),
+                onPressed: () => Nav.push(context, const LoginPage()),
               ),
               const SizedBox(height: 12),
               GhostButton(
                 label: 'Créer un compte',
                 icon: Icons.person_add_alt_1_rounded,
-                onPressed: () => Nav.push(context, const RegisterScreen()),
+                onPressed: () => Nav.push(context, const RegisterPage()),
               ),
               const SizedBox(height: 16),
               Center(
@@ -447,14 +447,14 @@ class _OnboardingSlide extends StatelessWidget {
   }
 }
 
-class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  State<LoginPage> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends State<LoginPage> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController(text: 'moomen@eventhub.tn');
   final _password = TextEditingController(text: 'eventhub2026');
@@ -649,7 +649,7 @@ class _LoginScreenState extends State<LoginScreen> {
         _FooterLink(
           question: 'Pas encore de compte ?',
           action: "S'inscrire",
-          onTap: () => Nav.push(context, const RegisterScreen()),
+          onTap: () => Nav.push(context, const RegisterPage()),
         ),
         const _CityFooter(prefix: 'EventHub Tunisie'),
       ],
@@ -699,14 +699,14 @@ class _SocialButton extends StatelessWidget {
   }
 }
 
-class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+class RegisterPage extends StatefulWidget {
+  const RegisterPage({super.key});
 
   @override
-  State<RegisterScreen> createState() => _RegisterScreenState();
+  State<RegisterPage> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterScreenState extends State<RegisterPage> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
@@ -887,7 +887,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _FooterLink(
           question: 'Déjà inscrit ?',
           action: 'Se connecter',
-          onTap: () => Nav.push(context, const LoginScreen()),
+          onTap: () => Nav.push(context, const LoginPage()),
         ),
         const _CityFooter(),
       ],

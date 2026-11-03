@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../providers/app_providers.dart';
-import '../services/seed_data.dart';
-import '../models/models.dart';
-import '../theme/app_theme.dart';
-import '../widgets/common.dart';
-import 'main_shell.dart' show PageHeader;
+import '../../providers/app_providers.dart';
+import '../../services/seed_data.dart';
+import '../../models/models.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/common.dart';
+import '../shell/main_shell.dart' show PageHeader;
 
-class MyReviewsScreen extends StatelessWidget {
-  const MyReviewsScreen({super.key});
+class MyReviewsPage extends StatelessWidget {
+  const MyReviewsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -186,7 +186,7 @@ class ReviewTile extends StatelessWidget {
                   ],
                 ),
               ),
-              RatingStars(rating: review.rating.toDouble(), size: 13),
+              StarRating(rating: review.rating.toDouble(), size: 13),
             ],
           ),
           if (event != null) ...[

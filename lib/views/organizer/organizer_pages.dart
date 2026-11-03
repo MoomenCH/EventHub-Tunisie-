@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 
-import '../providers/app_providers.dart';
-import '../main.dart';
-import '../models/models.dart';
-import '../theme/app_theme.dart';
-import '../widgets/common.dart';
-import 'main_shell.dart' show PageHeader, ShellScope, goTab;
+import '../../providers/app_providers.dart';
+import '../../main.dart';
+import '../../models/models.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/common.dart';
+import '../shell/main_shell.dart' show PageHeader, ShellScope, goTab;
 
-class OrganizerDashboard extends StatefulWidget {
-  const OrganizerDashboard({super.key});
+class MyEventsPage extends StatefulWidget {
+  const MyEventsPage({super.key});
 
   @override
-  State<OrganizerDashboard> createState() => _OrganizerDashboardState();
+  State<MyEventsPage> createState() => _OrganizerDashboardState();
 }
 
-class _OrganizerDashboardState extends State<OrganizerDashboard> {
+class _OrganizerDashboardState extends State<MyEventsPage> {
   bool _onSale = true;
 
   @override
@@ -334,7 +334,7 @@ class _OrganizerEventRow extends StatelessWidget {
               _IconAction(
                 icon: Icons.edit_rounded,
                 tooltip: 'Modifier',
-                onPressed: () => Nav.push(context, CreateEventScreen(editing: event)),
+                onPressed: () => Nav.push(context, CreateEventPage(editing: event)),
               ),
               _IconAction(
                 icon: Icons.ios_share_rounded,
@@ -463,16 +463,16 @@ class _Meta extends StatelessWidget {
 }
 
 /// The "Créer un Événement" form, reused for editing an existing one.
-class CreateEventScreen extends StatefulWidget {
-  const CreateEventScreen({super.key, this.editing});
+class CreateEventPage extends StatefulWidget {
+  const CreateEventPage({super.key, this.editing});
 
   final AppEvent? editing;
 
   @override
-  State<CreateEventScreen> createState() => _CreateEventScreenState();
+  State<CreateEventPage> createState() => _CreateEventScreenState();
 }
 
-class _CreateEventScreenState extends State<CreateEventScreen> {
+class _CreateEventScreenState extends State<CreateEventPage> {
   static const _maxDescription = 600;
 
   final _form = GlobalKey<FormState>();
@@ -1235,8 +1235,8 @@ class _ToggleRow extends StatelessWidget {
 }
 
 /// Per-event management view reached from "Gérer".
-class ManageEventScreen extends StatelessWidget {
-  const ManageEventScreen({super.key, required this.event});
+class ManageEventPage extends StatelessWidget {
+  const ManageEventPage({super.key, required this.event});
 
   final AppEvent event;
 
@@ -1422,7 +1422,7 @@ class ManageEventScreen extends StatelessWidget {
           PrimaryButton(
             label: 'Modifier l\'événement',
             icon: Icons.edit_rounded,
-            onPressed: () => Nav.push(context, CreateEventScreen(editing: live)),
+            onPressed: () => Nav.push(context, CreateEventPage(editing: live)),
           ),
           const SizedBox(height: 10),
           GhostButton(

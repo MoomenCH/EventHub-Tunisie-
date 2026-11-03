@@ -1,6 +1,6 @@
 import '../models/models.dart';
-import 'demo_database.dart';
-import 'event_service.dart';
+import './demo_database.dart';
+import './event_service.dart';
 
 /// Seat reservations: who holds how many places, and what happens on cancel.
 class BookingService {

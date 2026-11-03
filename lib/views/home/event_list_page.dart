@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 
-import '../providers/app_providers.dart';
-import '../services/services.dart';
-import '../main.dart';
-import '../models/models.dart';
-import '../theme/app_theme.dart';
-import '../widgets/common.dart';
-import 'main_shell.dart' show PageHeader;
+import '../../providers/app_providers.dart';
+import '../../services/services.dart';
+import '../../main.dart';
+import '../../models/models.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/common.dart';
+import '../shell/main_shell.dart' show PageHeader;
 
-class EventsFeedScreen extends StatefulWidget {
-  const EventsFeedScreen({super.key});
+class EventListPage extends StatefulWidget {
+  const EventListPage({super.key});
 
   @override
-  State<EventsFeedScreen> createState() => _EventsFeedScreenState();
+  State<EventListPage> createState() => _EventsFeedScreenState();
 }
 
-class _EventsFeedScreenState extends State<EventsFeedScreen> {
+class _EventsFeedScreenState extends State<EventListPage> {
   final _search = TextEditingController();
   bool _showPast = false;
 
@@ -59,7 +59,7 @@ class _EventsFeedScreenState extends State<EventsFeedScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
                     itemCount: events.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, i) => EventFeedCard(event: events[i]),
+                    itemBuilder: (context, i) => EventCard(event: events[i]),
                   ),
           ),
         ],
@@ -452,8 +452,8 @@ class _NoResults extends StatelessWidget {
 }
 
 /// The headline card of the feed: artwork, meta rows, rating and price.
-class EventFeedCard extends StatelessWidget {
-  const EventFeedCard({super.key, required this.event});
+class EventCard extends StatelessWidget {
+  const EventCard({super.key, required this.event});
 
   final AppEvent event;
 
@@ -504,7 +504,7 @@ class EventFeedCard extends StatelessWidget {
           const SizedBox(height: 9),
           Row(
             children: [
-              RatingStars(rating: rating, size: 14),
+              StarRating(rating: rating, size: 14),
               const SizedBox(width: 5),
               Flexible(
                 child: Text(

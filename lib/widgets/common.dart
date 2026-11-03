@@ -397,8 +397,8 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-class RatingStars extends StatelessWidget {
-  const RatingStars({
+class StarRating extends StatelessWidget {
+  const StarRating({
     super.key,
     required this.rating,
     this.size = 15,

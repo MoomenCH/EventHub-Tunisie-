@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/models.dart';
 import '../services/event_service.dart';
-import 'auth_provider.dart';
+import './auth_provider.dart';
 
 /// Catalogue queries plus the organiser's own events.
 class EventProvider extends ChangeNotifier {

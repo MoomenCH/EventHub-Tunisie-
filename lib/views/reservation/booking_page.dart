@@ -4,27 +4,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-import '../providers/app_providers.dart';
-import '../services/seed_data.dart';
-import '../main.dart';
-import '../models/models.dart';
-import '../theme/app_theme.dart';
-import '../widgets/common.dart';
-import 'main_shell.dart' show PageHeader, goTab;
+import '../../providers/app_providers.dart';
+import '../../services/seed_data.dart';
+import '../../main.dart';
+import '../../models/models.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/common.dart';
+import '../shell/main_shell.dart' show PageHeader, goTab;
 
 /// Flat booking service fee, as shown on the "Détail du paiement" mockup.
 const double kServiceFee = 10;
 
-class PaymentScreen extends StatefulWidget {
-  const PaymentScreen({super.key, required this.event});
+class BookingPage extends StatefulWidget {
+  const BookingPage({super.key, required this.event});
 
   final AppEvent event;
 
   @override
-  State<PaymentScreen> createState() => _PaymentScreenState();
+  State<BookingPage> createState() => _PaymentScreenState();
 }
 
-class _PaymentScreenState extends State<PaymentScreen> {
+class _PaymentScreenState extends State<BookingPage> {
   final _form = GlobalKey<FormState>();
   final _holder = TextEditingController();
   final _card = TextEditingController();
@@ -1142,8 +1142,8 @@ class _PaymentFooter extends StatelessWidget {
 }
 
 /// Full e-ticket with the scannable QR code.
-class TicketScreen extends StatelessWidget {
-  const TicketScreen({super.key, required this.booking});
+class TicketPage extends StatelessWidget {
+  const TicketPage({super.key, required this.booking});
 
   final Booking booking;
 

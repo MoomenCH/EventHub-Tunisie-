@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'geo.dart';
+import './geo.dart';
 
 enum EventStatus { draft, open, almostFull, soldOut, past }
 

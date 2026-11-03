@@ -1,5 +1,5 @@
 import '../models/models.dart';
-import 'demo_database.dart';
+import './demo_database.dart';
 
 enum SortLabel {
   byDate,

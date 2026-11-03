@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-import 'providers/app_providers.dart';
-import 'models/models.dart';
-import 'screens/auth_screens.dart';
-import 'screens/main_shell.dart';
-import 'screens/organizer_screens.dart';
-import 'screens/payment_screen.dart';
-import 'screens/event_detail_screen.dart';
-import 'screens/reviews_screen.dart';
-import 'theme/app_theme.dart';
+import './providers/app_providers.dart';
+import './models/models.dart';
+import './views/auth/auth_pages.dart';
+import './views/shell/main_shell.dart';
+import './views/organizer/organizer_pages.dart';
+import './views/reservation/booking_page.dart';
+import './views/home/event_detail_page.dart';
+import './views/user/my_reviews_page.dart';
+import './theme/app_theme.dart';
 
 void main() {
   runApp(EventHubApp(providers: AppProviders()));
@@ -35,7 +35,7 @@ class EventHubApp extends StatelessWidget {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        home: const OnboardingScreen(),
+        home: const OnboardingPage(),
       ),
     );
   }
@@ -54,7 +54,7 @@ class Nav {
 
   static Future<void> toOnboarding(BuildContext context) {
     return Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+      MaterialPageRoute(builder: (_) => const OnboardingPage()),
       (route) => false,
     );
   }
@@ -66,32 +66,32 @@ class Nav {
   }
 
   static Future<AppEvent?> toEvent(BuildContext context, AppEvent event) {
-    return push<AppEvent>(context, EventDetailScreen(event: event));
+    return push<AppEvent>(context, EventDetailPage(event: event));
   }
 
   static Future<Booking?> toPayment(
     BuildContext context,
     AppEvent event,
   ) {
-    return push<Booking>(context, PaymentScreen(event: event));
+    return push<Booking>(context, BookingPage(event: event));
   }
 
   static Future<void> toTicket(BuildContext context, Booking booking) {
-    return push<void>(context, TicketScreen(booking: booking));
+    return push<void>(context, TicketPage(booking: booking));
   }
 
   static Future<void> toReviews(BuildContext context) {
-    return push<void>(context, const MyReviewsScreen());
+    return push<void>(context, const MyReviewsPage());
   }
 
   static Future<void> toCreateEvent(BuildContext context) {
-    return push<void>(context, const CreateEventScreen());
+    return push<void>(context, const CreateEventPage());
   }
 
   static Future<void> toManageEvent(
     BuildContext context,
     AppEvent event,
   ) {
-    return push<void>(context, ManageEventScreen(event: event));
+    return push<void>(context, ManageEventPage(event: event));
   }
 }
