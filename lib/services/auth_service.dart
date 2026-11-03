@@ -25,8 +25,7 @@ class AuthService {
   static const demoEmail = 'moomen@eventhub.tn';
   static const demoPassword = 'eventhub2026';
 
-  bool isRegistered(String email) =>
-      _directory.containsKey(_normalize(email));
+  bool isRegistered(String email) => _directory.containsKey(_normalize(email));
 
   static String _normalize(String email) => email.trim().toLowerCase();
 
@@ -103,7 +102,9 @@ class AuthService {
     if (current == null) return null;
     final updated = current.copyWith(role: role);
     _session = updated;
-    if (current.email.isNotEmpty) _directory[_normalize(current.email)] = updated;
+    if (current.email.isNotEmpty) {
+      _directory[_normalize(current.email)] = updated;
+    }
     return updated;
   }
 

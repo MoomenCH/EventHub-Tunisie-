@@ -26,10 +26,8 @@ class MapService {
     y: (north - point.lat) / (north - south),
   );
 
-  GeoPoint denormalize(double x, double y) => GeoPoint(
-    north - y * (north - south),
-    west + x * (east - west),
-  );
+  GeoPoint denormalize(double x, double y) =>
+      GeoPoint(north - y * (north - south), west + x * (east - west));
 
   List<AppEvent> inZone(List<AppEvent> events, String zoneKey) {
     final zone = zoneByKey(zoneKey);

@@ -96,8 +96,14 @@ class ProfilePage extends StatelessWidget {
                     ),
                     showSelectedIcon: false,
                     segments: const [
-                      ButtonSegment(value: UserRole.attendee, label: Text('Membre')),
-                      ButtonSegment(value: UserRole.organizer, label: Text('Pro')),
+                      ButtonSegment(
+                        value: UserRole.attendee,
+                        label: Text('Membre'),
+                      ),
+                      ButtonSegment(
+                        value: UserRole.organizer,
+                        label: Text('Pro'),
+                      ),
                     ],
                     selected: {user?.role ?? UserRole.attendee},
                     onSelectionChanged: (values) {
@@ -106,7 +112,9 @@ class ProfilePage extends StatelessWidget {
                         ScaffoldMessenger.of(context)
                           ..hideCurrentSnackBar()
                           ..showSnackBar(
-                            const SnackBar(content: Text('Bascule vers l\'espace membre.')),
+                            const SnackBar(
+                              content: Text('Bascule vers l\'espace membre.'),
+                            ),
                           );
                       }
                     },
@@ -125,7 +133,10 @@ class ProfilePage extends StatelessWidget {
                   icon: Icons.credit_card_rounded,
                   label: 'Moyens de paiement',
                   trailing: const Tag(label: 'Visa •••• 4242', dense: true),
-                  onTap: () => _snack(context, 'Carte enregistrée pour les prochains paiements.'),
+                  onTap: () => _snack(
+                    context,
+                    'Carte enregistrée pour les prochains paiements.',
+                  ),
                 ),
                 _ProfileRow(
                   icon: Icons.language_rounded,
@@ -145,27 +156,38 @@ class ProfilePage extends StatelessWidget {
                 _ProfileRow(
                   icon: Icons.confirmation_number_rounded,
                   label: 'Mes réservations',
-                  trailing: Tag(label: '${state.reservations.activeBookingCount}', dense: true),
+                  trailing: Tag(
+                    label: '${state.reservations.activeBookingCount}',
+                    dense: true,
+                  ),
                   onTap: () => goTab(context, forAttendee: 2, forOrganizer: 2),
                 ),
                 _ProfileRow(
                   icon: Icons.rate_review_rounded,
                   label: 'Mes avis',
-                  trailing: Tag(label: '${state.reviews.myReviews.length}', dense: true),
+                  trailing: Tag(
+                    label: '${state.reviews.myReviews.length}',
+                    dense: true,
+                  ),
                   onTap: () => Nav.toReviews(context),
                 ),
                 if (organizer)
                   _ProfileRow(
                     icon: Icons.storefront_rounded,
                     label: 'Mes événements',
-                    trailing: Tag(label: '${state.events.organizerEvents.length}', dense: true),
-                    onTap: () => goTab(context, forAttendee: 0, forOrganizer: 0),
+                    trailing: Tag(
+                      label: '${state.events.organizerEvents.length}',
+                      dense: true,
+                    ),
+                    onTap: () =>
+                        goTab(context, forAttendee: 0, forOrganizer: 0),
                   ),
                 _ProfileRow(
                   icon: Icons.help_outline_rounded,
                   label: 'Aide & support',
                   trailing: const Icon(Icons.chevron_right_rounded, size: 18),
-                  onTap: () => _snack(context, 'Support EventHub : +216 71 000 000'),
+                  onTap: () =>
+                      _snack(context, 'Support EventHub : +216 71 000 000'),
                 ),
               ],
             ),
@@ -225,7 +247,10 @@ class _ProfileRow extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             trailing,
@@ -235,4 +260,3 @@ class _ProfileRow extends StatelessWidget {
     );
   }
 }
-

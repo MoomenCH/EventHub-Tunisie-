@@ -42,7 +42,8 @@ class PageHeader extends StatelessWidget {
                 if (subtitle != null)
                   Text(
                     subtitle!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(fontSize: 11),
                   ),
               ],
             ),
@@ -53,7 +54,6 @@ class PageHeader extends StatelessWidget {
     );
   }
 }
-
 
 /// Compact inline dropdown used in the profile rows.
 class InlineDropdown extends StatelessWidget {

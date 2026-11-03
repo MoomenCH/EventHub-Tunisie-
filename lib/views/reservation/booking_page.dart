@@ -169,9 +169,7 @@ class _PaymentScreenState extends State<BookingPage> {
             total: _total,
             busy: _paying,
             canAdvance: _step == 0 || _tier.remaining > 0,
-            onBack: _step == 1
-                ? () => setState(() => _step -= 1)
-                : null,
+            onBack: _step == 1 ? () => setState(() => _step -= 1) : null,
             onNext: _step == 2
                 ? () {
                     Navigator.of(context).pop(booking);
@@ -213,13 +211,19 @@ class _StepBar extends StatelessWidget {
                     ),
                   ),
                   child: i < step
-                      ? const Icon(Icons.check_rounded, size: 15, color: Colors.white)
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 15,
+                          color: Colors.white,
+                        )
                       : Text(
                           '${i + 1}',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
-                            color: i <= step ? Colors.white : AppColors.inkFaint,
+                            color: i <= step
+                                ? Colors.white
+                                : AppColors.inkFaint,
                           ),
                         ),
                 ),
@@ -287,7 +291,9 @@ class EventSummaryCard extends StatelessWidget {
                 right: 8,
                 bottom: 8,
                 child: Tag(
-                  label: event.isFree ? 'Gratuit' : '${dt(tier.price)} / billet',
+                  label: event.isFree
+                      ? 'Gratuit'
+                      : '${dt(tier.price)} / billet',
                   dense: true,
                   solid: true,
                   foreground: AppColors.primary,
@@ -421,15 +427,11 @@ class _SeatStep extends StatelessWidget {
               Expanded(
                 child: FieldLabel(
                   label: 'Nombre de places',
-                  hint: '$seats ${seats > 1 ? 'places' : 'place'} (${tier.label})',
+                  hint:
+                      '$seats ${seats > 1 ? 'places' : 'place'} (${tier.label})',
                 ),
               ),
-              _Stepper(
-                value: seats,
-                min: 1,
-                max: maxSeats,
-                onChanged: onSeats,
-              ),
+              _Stepper(value: seats, min: 1, max: maxSeats, onChanged: onSeats),
             ],
           ),
         ),
@@ -440,7 +442,11 @@ class _SeatStep extends StatelessWidget {
           shadows: null,
           child: Row(
             children: [
-              const Icon(Icons.receipt_long_rounded, size: 18, color: AppColors.primary),
+              const Icon(
+                Icons.receipt_long_rounded,
+                size: 18,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 9),
               const Text(
                 'Sous-total billets',
@@ -534,7 +540,12 @@ class _TierRow extends StatelessWidget {
               ),
             ),
             if (_soldOut)
-              const Tag(label: 'Épuisé', dense: true, foreground: AppColors.danger, background: AppColors.dangerSoft),
+              const Tag(
+                label: 'Épuisé',
+                dense: true,
+                foreground: AppColors.danger,
+                background: AppColors.dangerSoft,
+              ),
           ],
         ),
       ),
@@ -725,7 +736,10 @@ class _PaymentStep extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-              const FieldLabel(label: 'Nom complet du titulaire', required: true),
+              const FieldLabel(
+                label: 'Nom complet du titulaire',
+                required: true,
+              ),
               TextFormField(
                 controller: holder,
                 textCapitalization: TextCapitalization.words,
@@ -751,8 +765,7 @@ class _PaymentStep extends StatelessWidget {
                     FilteringTextInputFormatter.digitsOnly,
                     _CardGroupingFormatter(),
                   ],
-                  validator: (v) =>
-                      (v ?? '').replaceAll(' ', '').length != 16
+                  validator: (v) => (v ?? '').replaceAll(' ', '').length != 16
                       ? '16 chiffres attendus'
                       : null,
                   decoration: const InputDecoration(
@@ -781,7 +794,10 @@ class _PaymentStep extends StatelessWidget {
                             validator: validateExpiry,
                             decoration: const InputDecoration(
                               hintText: 'MM / AA',
-                              prefixIcon: Icon(Icons.schedule_rounded, size: 18),
+                              prefixIcon: Icon(
+                                Icons.schedule_rounded,
+                                size: 18,
+                              ),
                             ),
                           ),
                         ],
@@ -801,9 +817,8 @@ class _PaymentStep extends StatelessWidget {
                               FilteringTextInputFormatter.digitsOnly,
                               LengthLimitingTextInputFormatter(3),
                             ],
-                            validator: (v) => (v ?? '').length != 3
-                                ? '3 chiffres'
-                                : null,
+                            validator: (v) =>
+                                (v ?? '').length != 3 ? '3 chiffres' : null,
                             decoration: const InputDecoration(
                               hintText: '•••',
                               prefixIcon: Icon(Icons.shield_rounded, size: 18),
@@ -862,10 +877,7 @@ class _PaymentStep extends StatelessWidget {
                 value: isCard ? dt(kServiceFee) : 'Offerts',
                 info: true,
               ),
-              _TotalRow(
-                label: 'TVA & taxes incluses (19%)',
-                value: 'Inclus',
-              ),
+              _TotalRow(label: 'TVA & taxes incluses (19%)', value: 'Inclus'),
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 10),
                 child: Divider(height: 1),
@@ -893,7 +905,11 @@ class _PaymentStep extends StatelessWidget {
         const SizedBox(height: 10),
         Row(
           children: [
-            const Icon(Icons.verified_user_rounded, size: 15, color: AppColors.success),
+            const Icon(
+              Icons.verified_user_rounded,
+              size: 15,
+              color: AppColors.success,
+            ),
             const SizedBox(width: 7),
             Expanded(
               child: Text(
@@ -921,7 +937,11 @@ String? validateExpiry(String? value) {
 }
 
 class _TotalRow extends StatelessWidget {
-  const _TotalRow({required this.label, required this.value, this.info = false});
+  const _TotalRow({
+    required this.label,
+    required this.value,
+    this.info = false,
+  });
 
   final String label;
   final String value;
@@ -939,14 +959,16 @@ class _TotalRow extends StatelessWidget {
                 Flexible(
                   child: Text(
                     label,
-                    style: const TextStyle(fontSize: 12, color: AppColors.inkSoft),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.inkSoft,
+                    ),
                   ),
                 ),
                 if (info) ...[
                   const SizedBox(width: 4),
                   Tooltip(
-                    message:
-                        'Frais EventHub : impression, contrôle QR et support client.',
+                    message: 'Frais EventHub : impression, contrôle QR et support client.',
                     child: Icon(
                       Icons.info_outline_rounded,
                       size: 13,
@@ -1055,7 +1077,12 @@ class _SuccessStep extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        TicketCard(booking: booking, event: event, compact: true, onTap: onTicket),
+        TicketCard(
+          booking: booking,
+          event: event,
+          compact: true,
+          onTap: onTicket,
+        ),
       ],
     );
   }
@@ -1131,7 +1158,10 @@ class _PaymentFooter extends StatelessWidget {
                 Text(
                   'En confirmant, vous acceptez les conditions de vente de cet événement.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 9.5, color: AppColors.inkFaint),
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    color: AppColors.inkFaint,
+                  ),
                 ),
               ],
             ],
@@ -1168,7 +1198,9 @@ class TicketPage extends StatelessWidget {
           IconButton(
             onPressed: () => ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(const SnackBar(content: Text('Billet partagé par SMS.'))),
+              ..showSnackBar(
+                const SnackBar(content: Text('Billet partagé par SMS.')),
+              ),
             icon: const Icon(Icons.ios_share_rounded, size: 20),
           ),
         ],
@@ -1255,11 +1287,7 @@ class TicketCard extends StatelessWidget {
       onTap: onTap,
       child: Column(
         children: [
-          EventHero(
-            event: event,
-            height: compact ? 74 : 108,
-            badges: false,
-          ),
+          EventHero(event: event, height: compact ? 74 : 108, badges: false),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
             child: Row(
@@ -1286,7 +1314,8 @@ class TicketCard extends StatelessWidget {
             child: Row(
               children: [
                 for (final entry in {
-                  'Date': '${eventDateLabel(event.startsAt)} • ${event.timeLabel}',
+                  'Date':
+                      '${eventDateLabel(event.startsAt)} • ${event.timeLabel}',
                   'Lieu': event.venue,
                   'Place': booking.tierLabel,
                 }.entries)
@@ -1361,7 +1390,10 @@ class TicketCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       booking.attendeeName,
-                      style: const TextStyle(fontSize: 10.5, color: AppColors.inkSoft),
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        color: AppColors.inkSoft,
+                      ),
                     ),
                   ],
                 ),
@@ -1399,11 +1431,18 @@ class TicketCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.storefront_rounded, size: 14, color: AppColors.primary),
+                  const Icon(
+                    Icons.storefront_rounded,
+                    size: 14,
+                    color: AppColors.primary,
+                  ),
                   const SizedBox(width: 7),
                   Text(
                     'Contrôle spectateur : ${booking.seats} place(s)',
-                    style: const TextStyle(fontSize: 11, color: AppColors.inkSoft),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.inkSoft,
+                    ),
                   ),
                 ],
               ),

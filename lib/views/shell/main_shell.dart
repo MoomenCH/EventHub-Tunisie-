@@ -31,15 +31,39 @@ class _MainShellState extends State<MainShell> {
 
     final tabs = organizer
         ? const [
-            BottomNavItem('Mes Événements', Icons.event_note_rounded, Icons.event_note_rounded),
-            BottomNavItem('Créer', Icons.add_circle_outline_rounded, Icons.add_circle_rounded),
-            BottomNavItem('Profil', Icons.person_outline_rounded, Icons.person_rounded),
+            BottomNavItem(
+              'Mes Événements',
+              Icons.event_note_rounded,
+              Icons.event_note_rounded,
+            ),
+            BottomNavItem(
+              'Créer',
+              Icons.add_circle_outline_rounded,
+              Icons.add_circle_rounded,
+            ),
+            BottomNavItem(
+              'Profil',
+              Icons.person_outline_rounded,
+              Icons.person_rounded,
+            ),
           ]
         : const [
             BottomNavItem('Accueil', Icons.home_outlined, Icons.home_rounded),
-            BottomNavItem('Calendrier', Icons.calendar_today_outlined, Icons.calendar_today_rounded),
-            BottomNavItem('Réservations', Icons.confirmation_number_outlined, Icons.confirmation_number_rounded),
-            BottomNavItem('Profil', Icons.person_outline_rounded, Icons.person_rounded),
+            BottomNavItem(
+              'Calendrier',
+              Icons.calendar_today_outlined,
+              Icons.calendar_today_rounded,
+            ),
+            BottomNavItem(
+              'Réservations',
+              Icons.confirmation_number_outlined,
+              Icons.confirmation_number_rounded,
+            ),
+            BottomNavItem(
+              'Profil',
+              Icons.person_outline_rounded,
+              Icons.person_rounded,
+            ),
           ];
 
     final pages = organizer
@@ -93,7 +117,9 @@ void goTab(
   int? forOrganizer,
 }) {
   final state = AppScope.of(context);
-  final index = state.auth.isOrganizer ? (forOrganizer ?? forAttendee) : forAttendee;
+  final index = state.auth.isOrganizer
+      ? (forOrganizer ?? forAttendee)
+      : forAttendee;
   final shell = ShellScope.maybeOf(context);
   if (shell != null) {
     shell.go(index);
@@ -101,4 +127,3 @@ void goTab(
   }
   Nav.toShell(context, tab: index);
 }
-

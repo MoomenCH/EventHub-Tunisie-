@@ -33,9 +33,16 @@ class _AuthScaffold extends StatelessWidget {
                     color: AppColors.ink,
                   ),
                   Expanded(
-                    child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+                    child: Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
                   ),
-                  const Icon(Icons.ios_share_rounded, size: 19, color: AppColors.inkSoft),
+                  const Icon(
+                    Icons.ios_share_rounded,
+                    size: 19,
+                    color: AppColors.inkSoft,
+                  ),
                   const SizedBox(width: 10),
                   const Avatar(initials: 'YS', size: 34),
                 ],
@@ -221,9 +228,8 @@ class _OnboardingScreenState extends State<OnboardingPage> {
               Text(
                 'Découvrez les événements culturels et sportifs près de chez vous',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  height: 1.25,
-                ),
+                style: Theme.of(context).textTheme.headlineMedium
+                    ?.copyWith(height: 1.25),
               ),
               const SizedBox(height: 12),
               Text(
@@ -278,9 +284,7 @@ class _OnboardingScreenState extends State<OnboardingPage> {
                 ),
               ),
               const SizedBox(height: 10),
-              _QuickCategoryRow(
-                onTap: (key) => _openWithCategory(key),
-              ),
+              _QuickCategoryRow(onTap: (key) => _openWithCategory(key)),
               const _CityFooter(),
             ],
           ),
@@ -473,10 +477,8 @@ class _LoginScreenState extends State<LoginPage> {
     setState(() => _busy = true);
     Future.delayed(const Duration(milliseconds: 700), () {
       if (!mounted) return;
-      final result = AppScope.of(context).auth.signIn(
-        email: _email.text.trim(),
-        password: _password.text,
-      );
+      final result = AppScope.of(context).auth
+          .signIn(email: _email.text.trim(), password: _password.text);
       if (!result.isSuccess) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
@@ -511,11 +513,7 @@ class _LoginScreenState extends State<LoginPage> {
                 SizedBox(
                   width: 54,
                   height: 54,
-                  child: EventHero(
-                    event: highlight,
-                    height: 54,
-                    badges: false,
-                  ),
+                  child: EventHero(event: highlight, height: 54, badges: false),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -575,7 +573,8 @@ class _LoginScreenState extends State<LoginPage> {
                     child: FieldLabel(label: 'Mot de passe', required: true),
                   ),
                   TextButton(
-                    onPressed: () => _toast('Un lien de réinitialisation a été envoyé.'),
+                    onPressed: () =>
+                        _toast('Un lien de réinitialisation a été envoyé.'),
                     child: const Text('Mot de passe oublié ?'),
                   ),
                 ],
@@ -614,9 +613,19 @@ class _LoginScreenState extends State<LoginPage> {
         const SizedBox(height: 16),
         Row(
           children: [
-            Expanded(child: _SocialButton(label: '+216 Téléphone', icon: Icons.phone_iphone_rounded)),
+            Expanded(
+              child: _SocialButton(
+                label: '+216 Téléphone',
+                icon: Icons.phone_iphone_rounded,
+              ),
+            ),
             const SizedBox(width: 10),
-            Expanded(child: _SocialButton(label: 'Google', icon: Icons.g_mobiledata_rounded)),
+            Expanded(
+              child: _SocialButton(
+                label: 'Google',
+                icon: Icons.g_mobiledata_rounded,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 18),
@@ -625,7 +634,11 @@ class _LoginScreenState extends State<LoginPage> {
           border: Border.all(color: AppColors.hairline),
           child: Row(
             children: [
-              const Icon(Icons.shield_rounded, color: AppColors.primary, size: 26),
+              const Icon(
+                Icons.shield_rounded,
+                color: AppColors.primary,
+                size: 26,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -633,7 +646,10 @@ class _LoginScreenState extends State<LoginPage> {
                   children: [
                     const Text(
                       'Billetterie 100% Officielle',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     Text(
                       'Paiements sécurisés via Konnect, GDA et cartes bancaires tunisiennes.',
@@ -690,7 +706,10 @@ class _SocialButton extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -733,7 +752,9 @@ class _RegisterScreenState extends State<RegisterPage> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('Acceptez les conditions pour continuer.')),
+          const SnackBar(
+            content: Text('Acceptez les conditions pour continuer.'),
+          ),
         );
       return;
     }
@@ -780,7 +801,9 @@ class _RegisterScreenState extends State<RegisterPage> {
           child: Row(
             children: [
               Icon(
-                organizer ? Icons.storefront_rounded : Icons.local_activity_rounded,
+                organizer
+                    ? Icons.storefront_rounded
+                    : Icons.local_activity_rounded,
                 color: AppColors.primary,
                 size: 22,
               ),
@@ -828,7 +851,11 @@ class _RegisterScreenState extends State<RegisterPage> {
                 ),
               ),
               const SizedBox(height: 16),
-              const FieldLabel(label: 'Mot de passe', required: true, hint: '8 car. minimum'),
+              const FieldLabel(
+                label: 'Mot de passe',
+                required: true,
+                hint: '8 car. minimum',
+              ),
               TextFormField(
                 controller: _password,
                 obscureText: _obscure,
@@ -841,18 +868,24 @@ class _RegisterScreenState extends State<RegisterPage> {
                   suffixIcon: IconButton(
                     onPressed: () => setState(() => _obscure = !_obscure),
                     icon: Icon(
-                      _obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                      _obscure
+                          ? Icons.visibility_rounded
+                          : Icons.visibility_off_rounded,
                       size: 19,
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 16),
-              const FieldLabel(label: 'Confirmer le mot de passe', required: true),
+              const FieldLabel(
+                label: 'Confirmer le mot de passe',
+                required: true,
+              ),
               TextFormField(
                 controller: _confirm,
                 obscureText: _obscure,
-                validator: (v) => v != _password.text ? 'Les mots de passe diffèrent' : null,
+                validator: (v) =>
+                    v != _password.text ? 'Les mots de passe diffèrent' : null,
                 decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.lock_reset_rounded, size: 19),
                   hintText: '••••••••',
@@ -878,9 +911,19 @@ class _RegisterScreenState extends State<RegisterPage> {
         const SizedBox(height: 16),
         Row(
           children: [
-            Expanded(child: _SocialButton(label: 'Google', icon: Icons.g_mobiledata_rounded)),
+            Expanded(
+              child: _SocialButton(
+                label: 'Google',
+                icon: Icons.g_mobiledata_rounded,
+              ),
+            ),
             const SizedBox(width: 10),
-            Expanded(child: _SocialButton(label: '+216 Téléphone', icon: Icons.phone_iphone_rounded)),
+            Expanded(
+              child: _SocialButton(
+                label: '+216 Téléphone',
+                icon: Icons.phone_iphone_rounded,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 16),
@@ -999,17 +1042,27 @@ class _CguCheckbox extends StatelessWidget {
           Expanded(
             child: Text.rich(
               TextSpan(
-                style: const TextStyle(fontSize: 12, height: 1.45, color: AppColors.inkSoft),
+                style: const TextStyle(
+                  fontSize: 12,
+                  height: 1.45,
+                  color: AppColors.inkSoft,
+                ),
                 children: const [
                   TextSpan(text: "J'accepte les "),
                   TextSpan(
                     text: 'Conditions Générales d\'Utilisation',
-                    style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
                   ),
                   TextSpan(text: ' et la '),
                   TextSpan(
                     text: 'politique de confidentialité',
-                    style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
                   ),
                   TextSpan(text: " d'EventHub Tunisie."),
                 ],

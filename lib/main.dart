@@ -60,19 +60,15 @@ class Nav {
   }
 
   static Future<T?> push<T>(BuildContext context, Widget screen) {
-    return Navigator.of(context).push<T>(
-      MaterialPageRoute(builder: (_) => screen),
-    );
+    return Navigator.of(context)
+        .push<T>(MaterialPageRoute(builder: (_) => screen));
   }
 
   static Future<AppEvent?> toEvent(BuildContext context, AppEvent event) {
     return push<AppEvent>(context, EventDetailPage(event: event));
   }
 
-  static Future<Booking?> toPayment(
-    BuildContext context,
-    AppEvent event,
-  ) {
+  static Future<Booking?> toPayment(BuildContext context, AppEvent event) {
     return push<Booking>(context, BookingPage(event: event));
   }
 
@@ -88,10 +84,7 @@ class Nav {
     return push<void>(context, const CreateEventPage());
   }
 
-  static Future<void> toManageEvent(
-    BuildContext context,
-    AppEvent event,
-  ) {
+  static Future<void> toManageEvent(BuildContext context, AppEvent event) {
     return push<void>(context, ManageEventPage(event: event));
   }
 }

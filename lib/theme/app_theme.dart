@@ -61,8 +61,7 @@ class AppPalette {
     'plein air': [Color(0xFF14566B), Color(0xFF2E8FA8), Color(0xFF8FD6E8)],
   };
 
-  static List<Color> heroFor(String key) =>
-      heroes[key] ?? heroes['culturel']!;
+  static List<Color> heroFor(String key) => heroes[key] ?? heroes['culturel']!;
 }
 
 ThemeData buildAppTheme() {
@@ -82,10 +81,7 @@ ThemeData buildAppTheme() {
 
   return base.copyWith(
     textTheme: base.textTheme
-        .apply(
-          bodyColor: AppColors.ink,
-          displayColor: AppColors.ink,
-        )
+        .apply(bodyColor: AppColors.ink, displayColor: AppColors.ink)
         .copyWith(
           headlineMedium: const TextStyle(
             fontSize: 24,
@@ -131,10 +127,7 @@ ThemeData buildAppTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.primarySofter,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 14,
-      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       hintStyle: const TextStyle(color: AppColors.inkFaint, fontSize: 13.5),
       labelStyle: const TextStyle(color: AppColors.inkSoft, fontSize: 13),
       prefixIconColor: AppColors.inkFaint,
@@ -178,9 +171,7 @@ ThemeData buildAppTheme() {
       backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppRadius.xl),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
       ),
     ),
     dialogTheme: DialogThemeData(

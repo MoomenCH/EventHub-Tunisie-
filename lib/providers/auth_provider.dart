@@ -14,7 +14,8 @@ class AuthProvider extends ChangeNotifier {
   bool get isGuest => _service.isGuest;
   bool get isOrganizer => _service.session?.role == UserRole.organizer;
   String get displayName =>
-      _service.session?.fullName ?? (_service.isGuest ? 'Invité' : 'Nouveau membre');
+      _service.session?.fullName ??
+      (_service.isGuest ? 'Invité' : 'Nouveau membre');
   String get firstName => _service.session?.firstName ?? 'Vous';
 
   AuthResult signIn({required String email, required String password}) {

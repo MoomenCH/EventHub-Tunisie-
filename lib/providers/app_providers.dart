@@ -16,7 +16,12 @@ class AppProviders extends ChangeNotifier {
     reservations = ReservationProvider(BookingService(db, events.service));
     reviews = ReviewProvider(ReviewService(db, events.service), auth: auth);
 
-    for (final provider in <ChangeNotifier>[auth, events, reservations, reviews]) {
+    for (final provider in <ChangeNotifier>[
+      auth,
+      events,
+      reservations,
+      reviews,
+    ]) {
       provider.addListener(notifyListeners);
     }
   }

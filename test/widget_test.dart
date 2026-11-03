@@ -62,7 +62,9 @@ void main() {
     expect(find.text('Réservations'), findsOneWidget);
   });
 
-  testWidgets('registering as organiser exposes the organiser workspace', (tester) async {
+  testWidgets('registering as organiser exposes the organiser workspace', (
+    tester,
+  ) async {
     final state = await bootApp(tester);
 
     await tapAt(tester, find.text('Créer un compte'));

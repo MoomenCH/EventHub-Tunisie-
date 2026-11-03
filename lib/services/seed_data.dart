@@ -7,13 +7,7 @@ import '../models/models.dart';
 /// matter when the app is launched.
 DateTime _at(int daysFromNow, int hour, int minute) {
   final base = DateTime.now();
-  return DateTime(
-    base.year,
-    base.month,
-    base.day + daysFromNow,
-    hour,
-    minute,
-  );
+  return DateTime(base.year, base.month, base.day + daysFromNow, hour, minute);
 }
 
 const _carthageDesc =
@@ -81,7 +75,11 @@ final kSeedEvents = <AppEvent>[
     reviewCount: 128,
     description: _carthageDesc,
     headliner: 'Orchestre Philharmonique Méditerranéen',
-    highlights: ['Ouverture des portes 19:30', 'Durée 2h15', 'Placements numérotés'],
+    highlights: [
+      'Ouverture des portes 19:30',
+      'Durée 2h15',
+      'Placements numérotés',
+    ],
     seatTiers: [
       SeatTier(label: 'Parterre', price: 55, remaining: 12),
       SeatTier(label: 'Grande Scène - Tribune', price: 35, remaining: 26),
@@ -107,7 +105,11 @@ final kSeedEvents = <AppEvent>[
     reviewCount: 342,
     description: _derbyDesc,
     headliner: 'Espérance ST vs Club Africain',
-    highlights: ['Billetterie nominative', 'Portes à 14:30', 'Pièce d\'identité obligatoire'],
+    highlights: [
+      'Billetterie nominative',
+      'Portes à 14:30',
+      'Pièce d\'identité obligatoire',
+    ],
     seatTiers: [
       SeatTier(label: 'Enceinte basse', price: 20, remaining: 40),
       SeatTier(label: 'Enceinte haute', price: 35, remaining: 18),
@@ -133,7 +135,11 @@ final kSeedEvents = <AppEvent>[
     reviewCount: 64,
     description: _caligulaDesc,
     headliner: 'Compagnie Le Quatrième Art',
-    highlights: ['100 minutes sans entracte', 'Salle numérotée', 'Rencontre avec la troupe'],
+    highlights: [
+      '100 minutes sans entracte',
+      'Salle numérotée',
+      'Rencontre avec la troupe',
+    ],
     seatTiers: [
       SeatTier(label: 'Orchestre', price: 15, remaining: 22),
       SeatTier(label: 'Balcon', price: 25, remaining: 7),
@@ -156,7 +162,11 @@ final kSeedEvents = <AppEvent>[
     rating: 4.6,
     reviewCount: 212,
     description: _beachDesc,
-    highlights: ['Village partenaires', 'Tribune couverte', 'Finale au coucher du soleil'],
+    highlights: [
+      'Village partenaires',
+      'Tribune couverte',
+      'Finale au coucher du soleil',
+    ],
     seatTiers: [
       SeatTier(label: 'Accès grand public', price: 20, remaining: 24),
       SeatTier(label: 'Accès VIP Lounge', price: 45, remaining: 6),
@@ -181,7 +191,11 @@ final kSeedEvents = <AppEvent>[
     reviewCount: 96,
     description: _maloufDesc,
     headliner: 'Ensemble El Felleja',
-    highlights: ['Jardins du palais', 'Nouba du 17e siècle', 'Places assises en plein air'],
+    highlights: [
+      'Jardins du palais',
+      'Nouba du 17e siècle',
+      'Places assises en plein air',
+    ],
     seatTiers: [
       SeatTier(label: 'Jardin', price: 30, remaining: 30),
       SeatTier(label: 'Balcon du palais', price: 50, remaining: 5),
@@ -204,7 +218,11 @@ final kSeedEvents = <AppEvent>[
     rating: 4.6,
     reviewCount: 89,
     description: _oasisDesc,
-    highlights: ['3 parcours', 'Ravitaillement tous les 5 km', 'Navettes gratuites'],
+    highlights: [
+      '3 parcours',
+      'Ravitaillement tous les 5 km',
+      'Navettes gratuites',
+    ],
     seatTiers: [
       SeatTier(label: '21,1 km', price: 25, remaining: 80),
       SeatTier(label: '10 km', price: 15, remaining: 40),

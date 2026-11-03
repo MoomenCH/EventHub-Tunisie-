@@ -23,7 +23,11 @@ class _CalendarScreenState extends State<CalendarPage> {
     final state = AppScope.of(context);
     final events = state.events.upcomingEvents;
     final daysWithEvents = events
-        .where((e) => e.startsAt.year == _month.year && e.startsAt.month == _month.month)
+        .where(
+          (e) =>
+              e.startsAt.year == _month.year &&
+              e.startsAt.month == _month.month,
+        )
         .map((e) => e.startsAt.day)
         .toSet();
 
@@ -65,7 +69,10 @@ class _CalendarScreenState extends State<CalendarPage> {
                         children: [
                           IconButton(
                             onPressed: () => setState(
-                              () => _month = DateTime(_month.year, _month.month - 1),
+                              () => _month = DateTime(
+                                _month.year,
+                                _month.month - 1,
+                              ),
                             ),
                             icon: const Icon(Icons.chevron_left_rounded),
                           ),
@@ -81,7 +88,10 @@ class _CalendarScreenState extends State<CalendarPage> {
                           ),
                           IconButton(
                             onPressed: () => setState(
-                              () => _month = DateTime(_month.year, _month.month + 1),
+                              () => _month = DateTime(
+                                _month.year,
+                                _month.month + 1,
+                              ),
                             ),
                             icon: const Icon(Icons.chevron_right_rounded),
                           ),
@@ -114,7 +124,10 @@ class _CalendarScreenState extends State<CalendarPage> {
                         padding: EdgeInsets.symmetric(vertical: 18),
                         child: Text(
                           'Aucun événement ce jour-là.',
-                          style: TextStyle(color: AppColors.inkSoft, fontSize: 13),
+                          style: TextStyle(
+                            color: AppColors.inkSoft,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
                     ),
@@ -146,10 +159,15 @@ class _CalendarScreenState extends State<CalendarPage> {
                                   const SizedBox(height: 3),
                                   Text(
                                     '${event.timeLabel} • ${event.venue}',
-                                    style: Theme.of(context).textTheme.bodySmall,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
                                   ),
                                   const SizedBox(height: 6),
-                                  CategoryTag(categoryKey: event.categoryKey, dense: true),
+                                  CategoryTag(
+                                    categoryKey: event.categoryKey,
+                                    dense: true,
+                                  ),
                                 ],
                               ),
                             ),
@@ -214,8 +232,7 @@ class _MonthGrid extends StatelessWidget {
     final leading = firstDay.weekday - 1;
     final today = DateTime.now();
     final cells = <Widget>[
-      for (final label in weekdayLabels)
-        _GridHeader(label: label),
+      for (final label in weekdayLabels) _GridHeader(label: label),
       for (var i = 0; i < leading; i++) const SizedBox(),
       for (var day = 1; day <= daysInMonth; day++)
         _GridDay(
@@ -302,7 +319,9 @@ class _GridDay extends StatelessWidget {
               '${date.day}',
               style: TextStyle(
                 fontSize: 12.5,
-                fontWeight: selected || isToday ? FontWeight.w800 : FontWeight.w500,
+                fontWeight: selected || isToday
+                    ? FontWeight.w800
+                    : FontWeight.w500,
                 color: selected
                     ? Colors.white
                     : past
@@ -375,4 +394,3 @@ class _DateCube extends StatelessWidget {
     );
   }
 }
-

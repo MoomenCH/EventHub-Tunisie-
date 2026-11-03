@@ -6,6 +6,7 @@ import '../providers/app_providers.dart';
 import '../theme/app_theme.dart';
 import 'common.dart';
 import 'star_rating.dart';
+
 /// The headline card of the feed: artwork, meta rows, rating and price.
 class EventCard extends StatelessWidget {
   const EventCard({super.key, required this.event});
@@ -45,8 +46,7 @@ class EventCard extends StatelessWidget {
           const SizedBox(height: 7),
           _MetaRow(
             icon: Icons.calendar_today_rounded,
-            text:
-                '${eventDateLabel(event.startsAt)} • ${event.timeLabel}',
+            text: '${eventDateLabel(event.startsAt)} • ${event.timeLabel}',
             accent: relativeDays(event.startsAt),
           ),
           const SizedBox(height: 4),
@@ -77,7 +77,10 @@ class EventCard extends StatelessWidget {
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(AppRadius.pill),

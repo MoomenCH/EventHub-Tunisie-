@@ -1,6 +1,5 @@
 /// French formatting helpers shared across the app.
-String dt(double amount) =>
-    amount == amount.roundToDouble()
+String dt(double amount) => amount == amount.roundToDouble()
     ? '${amount.toStringAsFixed(0)} DT'
     : '${amount.toStringAsFixed(2).replaceAll('.', ',')} DT';
 

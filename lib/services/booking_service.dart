@@ -23,17 +23,19 @@ class BookingService {
 
   List<Booking> _byTiming({required bool upcoming}) {
     final now = DateTime.now();
-    final list = _db.bookings.where((b) {
-      if (b.status == BookingStatus.cancelled) return false;
-      final event = _db.eventById(b.eventId);
-      if (event == null) return false;
-      return upcoming ? !event.startsAt.isBefore(now) : event.startsAt.isBefore(now);
-    }).toList()
-      ..sort((a, b) {
-        final da = _db.eventById(a.eventId)!.startsAt;
-        final db = _db.eventById(b.eventId)!.startsAt;
-        return upcoming ? da.compareTo(db) : db.compareTo(da);
-      });
+    final list =
+        _db.bookings.where((b) {
+          if (b.status == BookingStatus.cancelled) return false;
+          final event = _db.eventById(b.eventId);
+          if (event == null) return false;
+          return upcoming
+              ? !event.startsAt.isBefore(now)
+              : event.startsAt.isBefore(now);
+        }).toList()..sort((a, b) {
+          final da = _db.eventById(a.eventId)!.startsAt;
+          final db = _db.eventById(b.eventId)!.startsAt;
+          return upcoming ? da.compareTo(db) : db.compareTo(da);
+        });
     return list;
   }
 

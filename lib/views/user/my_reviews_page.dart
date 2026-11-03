@@ -68,7 +68,10 @@ class MyReviewsPage extends StatelessWidget {
                         ),
                       ),
                       if (pending.isNotEmpty)
-                        const Icon(Icons.chevron_right_rounded, color: AppColors.inkFaint),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.inkFaint,
+                        ),
                     ],
                   ),
                 ),
@@ -87,7 +90,11 @@ class MyReviewsPage extends StatelessWidget {
                             SizedBox(
                               width: 46,
                               height: 46,
-                              child: EventHero(event: event, height: 46, badges: false),
+                              child: EventHero(
+                                event: event,
+                                height: 46,
+                                badges: false,
+                              ),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -218,7 +225,11 @@ class ReviewTile extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             '« ${review.body} »',
-            style: const TextStyle(fontSize: 12.5, height: 1.5, fontStyle: FontStyle.italic),
+            style: const TextStyle(
+              fontSize: 12.5,
+              height: 1.5,
+              fontStyle: FontStyle.italic,
+            ),
           ),
           if (review.themes.isNotEmpty) ...[
             const SizedBox(height: 9),
@@ -240,11 +251,16 @@ class ReviewTile extends StatelessWidget {
                 review.helpful == 1
                     ? '1 personne a trouvé cet avis utile'
                     : '${review.helpful} personnes ont trouvé cet avis utile',
-                style: const TextStyle(fontSize: 10.5, color: AppColors.inkFaint),
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  color: AppColors.inkFaint,
+                ),
               ),
               const Spacer(),
               OutlinedButton.icon(
-                onPressed: review.markedHelpful ? null : () => state.reviews.markHelpful(review.id),
+                onPressed: review.markedHelpful
+                    ? null
+                    : () => state.reviews.markHelpful(review.id),
                 style: OutlinedButton.styleFrom(
                   visualDensity: VisualDensity.compact,
                   side: BorderSide(
@@ -255,7 +271,10 @@ class ReviewTile extends StatelessWidget {
                   foregroundColor: review.markedHelpful
                       ? AppColors.success
                       : AppColors.primary,
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 5,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
@@ -268,7 +287,10 @@ class ReviewTile extends StatelessWidget {
                 ),
                 label: Text(
                   review.markedHelpful ? 'Utile' : 'Utile',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -309,7 +331,11 @@ class _LeaveReviewSheetState extends State<LeaveReviewSheet> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('Décrivez votre expérience en 15 caractères minimum.')),
+          const SnackBar(
+            content: Text(
+              'Décrivez votre expérience en 15 caractères minimum.',
+            ),
+          ),
         );
       return;
     }
@@ -411,7 +437,10 @@ class _LeaveReviewSheetState extends State<LeaveReviewSheet> {
               ),
             ),
             const SizedBox(height: 18),
-            const FieldLabel(label: 'Votre retour d\'expérience', required: true),
+            const FieldLabel(
+              label: 'Votre retour d\'expérience',
+              required: true,
+            ),
             TextFormField(
               controller: _text,
               maxLines: 5,
@@ -434,7 +463,10 @@ class _LeaveReviewSheetState extends State<LeaveReviewSheet> {
               alignment: Alignment.centerRight,
               child: Text(
                 '${_text.text.characters.length}/$_maxChars',
-                style: const TextStyle(fontSize: 10.5, color: AppColors.inkFaint),
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  color: AppColors.inkFaint,
+                ),
               ),
             ),
             const SizedBox(height: 14),

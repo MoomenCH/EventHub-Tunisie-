@@ -15,23 +15,23 @@ class ReviewService {
       _db.reviews.where((r) => r.eventId == eventId).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-  List<Review> get mine => _db.reviews.where((r) => r.isMine).toList()
-    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  List<Review> get mine =>
+      _db.reviews.where((r) => r.isMine).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   bool hasReviewed(String eventId) =>
       _db.reviews.any((r) => r.isMine && r.eventId == eventId);
 
   /// Past events the attendee actually came to, and has not rated yet.
   List<AppEvent> get reviewable {
-    final attended =
-        _db.bookings
-            .where(
-              (b) =>
-                  b.status == BookingStatus.validated ||
-                  b.status == BookingStatus.confirmed,
-            )
-            .map((b) => b.eventId)
-            .toSet();
+    final attended = _db.bookings
+        .where(
+          (b) =>
+              b.status == BookingStatus.validated ||
+              b.status == BookingStatus.confirmed,
+        )
+        .map((b) => b.eventId)
+        .toSet();
     return _db.events
         .where((e) => attended.contains(e.id) && !hasReviewed(e.id))
         .toList();

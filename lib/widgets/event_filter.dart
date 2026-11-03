@@ -43,7 +43,10 @@ class CityPicker extends StatelessWidget {
                   const Spacer(),
                   Text(
                     city.region,
-                    style: const TextStyle(fontSize: 11, color: AppColors.inkFaint),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.inkFaint,
+                    ),
                   ),
                 ],
               ),
@@ -70,7 +73,11 @@ class CityPicker extends StatelessWidget {
                   color: AppColors.primaryDark,
                 ),
               ),
-              const Icon(Icons.expand_more_rounded, size: 16, color: AppColors.primaryDark),
+              const Icon(
+                Icons.expand_more_rounded,
+                size: 16,
+                color: AppColors.primaryDark,
+              ),
             ],
           ),
         ),
@@ -162,7 +169,11 @@ class SearchField extends StatelessWidget {
         shadows: AppShadows.card,
         child: Row(
           children: [
-            const Icon(Icons.search_rounded, size: 20, color: AppColors.inkFaint),
+            const Icon(
+              Icons.search_rounded,
+              size: 20,
+              color: AppColors.inkFaint,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: TextField(
@@ -268,9 +279,7 @@ class EventFilterBar extends StatelessWidget {
                 child: Row(
                   children: [
                     Icon(
-                      option == sort
-                          ? Icons.check_rounded
-                          : Icons.sort_rounded,
+                      option == sort ? Icons.check_rounded : Icons.sort_rounded,
                       size: 17,
                       color: option == sort
                           ? AppColors.primary
@@ -293,11 +302,18 @@ class EventFilterBar extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.swap_vert_rounded, size: 16, color: AppColors.inkSoft),
+                const Icon(
+                  Icons.swap_vert_rounded,
+                  size: 16,
+                  color: AppColors.inkSoft,
+                ),
                 const SizedBox(width: 5),
                 Text(
                   sort.label,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),

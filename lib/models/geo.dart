@@ -72,24 +72,14 @@ const kZones = <Zone>[
     center: GeoPoint(35.85, 10.68),
     radiusKm: 60,
   ),
-  Zone(
-    key: 'nord',
-    label: 'Nord',
-    center: GeoPoint(37.05, 9.85),
-    radiusKm: 60,
-  ),
+  Zone(key: 'nord', label: 'Nord', center: GeoPoint(37.05, 9.85), radiusKm: 60),
   Zone(
     key: 'centre',
     label: 'Centre',
     center: GeoPoint(35.55, 9.55),
     radiusKm: 70,
   ),
-  Zone(
-    key: 'sud',
-    label: 'Sud',
-    center: GeoPoint(34.10, 9.40),
-    radiusKm: 160,
-  ),
+  Zone(key: 'sud', label: 'Sud', center: GeoPoint(34.10, 9.40), radiusKm: 160),
 ];
 
 Zone zoneByKey(String key) =>
@@ -107,7 +97,11 @@ class TunisianCity {
 const kCities = <TunisianCity>[
   TunisianCity('Tunis', 'Grand Tunis', point: GeoPoint(36.8065, 10.1815)),
   TunisianCity('Carthage', 'Tunis Nord', point: GeoPoint(36.8528, 10.3233)),
-  TunisianCity('Sidi Bou Saïd', 'Tunis Nord', point: GeoPoint(36.8743, 10.3336)),
+  TunisianCity(
+    'Sidi Bou Saïd',
+    'Tunis Nord',
+    point: GeoPoint(36.8743, 10.3336),
+  ),
   TunisianCity('La Marsa', 'Tunis Nord', point: GeoPoint(36.8740, 10.3470)),
   TunisianCity('Radès', 'Banlieue sud', point: GeoPoint(36.7960, 10.2625)),
   TunisianCity('Nabeul', 'Cap Bon', point: GeoPoint(36.4553, 10.7305)),

@@ -22,7 +22,9 @@ class _ReservationsScreenState extends State<MyReservationsPage> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final bookings = _upcoming ? state.reservations.upcomingBookings : state.reservations.pastBookings;
+    final bookings = _upcoming
+        ? state.reservations.upcomingBookings
+        : state.reservations.pastBookings;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -47,7 +49,10 @@ class _ReservationsScreenState extends State<MyReservationsPage> {
                       icon: const Icon(Icons.refresh_rounded, size: 21),
                       tooltip: 'Rafraîchir',
                     ),
-                    Avatar(initials: state.auth.user?.initials ?? 'E', size: 32),
+                    Avatar(
+                      initials: state.auth.user?.initials ?? 'E',
+                      size: 32,
+                    ),
                     const SizedBox(width: 10),
                   ],
                 ),
@@ -55,7 +60,10 @@ class _ReservationsScreenState extends State<MyReservationsPage> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   child: Row(
                     children: [
-                      Text('Mes Réservations', style: Theme.of(context).textTheme.titleLarge),
+                      Text(
+                        'Mes Réservations',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
                       const SizedBox(width: 7),
                       Tag(
                         label: '${state.reservations.activeBookingCount}',
@@ -248,7 +256,9 @@ class _ReservationCard extends StatelessWidget {
                     label: daysLeft == 0 ? 'Aujourd\'hui' : '$daysLeft J',
                     dense: true,
                     solid: true,
-                    foreground: daysLeft <= 2 ? AppColors.danger : AppColors.ink,
+                    foreground: daysLeft <= 2
+                        ? AppColors.danger
+                        : AppColors.ink,
                   ),
                 ),
             ],
@@ -278,7 +288,11 @@ class _ReservationCard extends StatelessWidget {
             event.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, height: 1.25),
+            style: const TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w800,
+              height: 1.25,
+            ),
           ),
           const SizedBox(height: 9),
           _Row(
@@ -286,9 +300,15 @@ class _ReservationCard extends StatelessWidget {
             text: '${eventDateLabel(event.startsAt)} • ${event.timeLabel}',
           ),
           const SizedBox(height: 5),
-          _Row(icon: Icons.place_rounded, text: '${event.venue}, ${event.city}'),
+          _Row(
+            icon: Icons.place_rounded,
+            text: '${event.venue}, ${event.city}',
+          ),
           const SizedBox(height: 5),
-          _Row(icon: Icons.confirmation_number_rounded, text: booking.tierLabel),
+          _Row(
+            icon: Icons.confirmation_number_rounded,
+            text: booking.tierLabel,
+          ),
           if (booking.seatLabel.isNotEmpty) ...[
             const SizedBox(height: 5),
             _Row(icon: Icons.meeting_room_rounded, text: booking.seatLabel),
@@ -307,7 +327,8 @@ class _ReservationCard extends StatelessWidget {
                     icon: Icons.close_rounded,
                     compact: true,
                     foreground: AppColors.inkSoft,
-                    onPressed: () => _confirmCancel(context, state, booking, event),
+                    onPressed: () =>
+                        _confirmCancel(context, state, booking, event),
                   ),
                 )
               else if (event.effectiveStatus == EventStatus.past &&
@@ -425,7 +446,9 @@ class _QrRevealState extends State<_QrReveal> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _open ? 'Masquer le QR code' : 'Afficher le QR code d\'accès',
+                          _open
+                              ? 'Masquer le QR code'
+                              : 'Afficher le QR code d\'accès',
                           style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,

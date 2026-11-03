@@ -26,7 +26,9 @@ class _EventsFeedScreenState extends State<EventListPage> {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final events = _showPast ? state.events.pastEvents : state.events.visibleEvents;
+    final events = _showPast
+        ? state.events.pastEvents
+        : state.events.visibleEvents;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -37,10 +39,13 @@ class _EventsFeedScreenState extends State<EventListPage> {
             onChanged: (value) => state.events.setQuery(value),
             onCleared: () => state.events.setQuery(''),
           ),
-          CategoryStrip(active: _showPast ? '' : state.events.category, onTap: (key) {
-            setState(() => _showPast = false);
-            state.events.setCategory(key);
-          }),
+          CategoryStrip(
+            active: _showPast ? '' : state.events.category,
+            onTap: (key) {
+              setState(() => _showPast = false);
+              state.events.setCategory(key);
+            },
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
             child: EventFilterBar(
@@ -100,7 +105,9 @@ class _FeedHeader extends StatelessWidget {
                 onPressed: () => ScaffoldMessenger.of(context)
                   ..hideCurrentSnackBar()
                   ..showSnackBar(
-                    const SnackBar(content: Text('Aucune nouvelle notification.')),
+                    const SnackBar(
+                      content: Text('Aucune nouvelle notification.'),
+                    ),
                   ),
                 icon: Badge(
                   backgroundColor: AppColors.danger,
