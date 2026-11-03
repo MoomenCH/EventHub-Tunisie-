@@ -5,7 +5,7 @@ import '../../main.dart';
 import '../../models/models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
-import '../home/event_list_page.dart' show CityPicker;
+import '../../widgets/event_filter.dart';
 import '../shell/main_shell.dart' show goTab;
 import './booking_page.dart' show TicketCard;
 

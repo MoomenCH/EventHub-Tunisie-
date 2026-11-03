@@ -7,6 +7,7 @@ import '../../main.dart';
 import '../../models/models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/star_rating.dart';
 import '../user/my_reviews_page.dart' show ReviewTile, MyReviewsPage;
 
 class EventDetailPage extends StatelessWidget {

@@ -6,6 +6,7 @@ import '../../models/models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/star_rating.dart';
 
 class MyReviewsPage extends StatelessWidget {
   const MyReviewsPage({super.key});
