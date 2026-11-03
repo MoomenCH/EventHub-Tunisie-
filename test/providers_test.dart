@@ -640,4 +640,124 @@ void main() {
       expect(result.status, PaymentStatus.declined);
     });
   });
+
+  group('Reports and admin moderation', () {
+    AppProviders signedInAs(String email) {
+      final state = AppProviders();
+      state.auth.signIn(email: email, password: 'eventhub2026');
+      return state;
+    }
+
+    test('a member report enters the moderation queue', () {
+      final state = signedInAs(AuthService.demoEmail);
+      final before = state.reports.pendingReports.length;
+
+      final report = state.reports.submit(
+        eventId: 'ev-derby',
+        reason: 'Adresse du lieu inexacte',
+        message: 'La porte 4 est fermée, l\'accès réel est côté avenue 7.',
+      );
+
+      expect(report, isNotNull);
+      expect(report!.status, ReportStatus.pending);
+      expect(report.author, 'Yassine Ben Salem');
+      expect(state.reports.pendingReports.length, before + 1);
+      expect(state.reports.reportsFor('ev-derby'), contains(report));
+    });
+
+    test('an unactionable message is refused', () {
+      final state = signedInAs(AuthService.demoEmail);
+
+      expect(
+        state.reports.submit(
+          eventId: 'ev-derby',
+          reason: 'Autre problème',
+          message: 'Trop court',
+        ),
+        isNull,
+      );
+      expect(
+        state.reports.submit(
+          eventId: 'ev-inexistant',
+          reason: 'Autre problème',
+          message: 'Un message suffisamment long pour être traité.',
+        ),
+        isNull,
+      );
+    });
+
+    test('only an admin closes a report', () {
+      final member = signedInAs(AuthService.demoEmail);
+      final report = member.reports.submit(
+        eventId: 'ev-carthage',
+        reason: 'Horaires incorrects',
+        message: 'Le concert démarre à 20h30 et non à 21h comme indiqué.',
+      )!;
+
+      expect(member.auth.isAdmin, isFalse);
+      expect(member.reports.resolve(report.id), isFalse);
+      expect(member.reports.reject(report.id), isFalse);
+
+      final admin = signedInAs('admin@eventhub.tn');
+      expect(admin.auth.isAdmin, isTrue);
+      expect(admin.reports.resolve(report.id), isTrue);
+
+      final closed = admin.reports.allReports.firstWhere(
+        (r) => r.id == report.id,
+      );
+      expect(closed.status, ReportStatus.resolved);
+      expect(
+        admin.reports.pendingReports.map((r) => r.id),
+        isNot(contains(report.id)),
+      );
+      expect(admin.reports.closedReports.map((r) => r.id), contains(report.id));
+    });
+
+    test('an admin validates an event waiting for moderation', () {
+      final state = signedInAs('admin@eventhub.tn');
+      final waiting = state.events.eventsAwaitingValidation;
+      expect(waiting.map((e) => e.id), contains('ev-spectacle-souk'));
+      expect(
+        state.events.visibleEvents.map((e) => e.id),
+        isNot(contains('ev-spectacle-souk')),
+      );
+
+      expect(state.events.validateEvent('ev-spectacle-souk'), isTrue);
+
+      final live = state.events.eventById('ev-spectacle-souk')!;
+      expect(live.status, EventStatus.open);
+      expect(live.availabilityLabel, 'Disponible');
+      expect(state.events.visibleEvents.map((e) => e.id), contains(live.id));
+    });
+
+    test('validation and rejection are reserved to admins', () {
+      final state = signedInAs(AuthService.demoEmail);
+
+      expect(state.events.validateEvent('ev-spectacle-souk'), isFalse);
+      expect(state.events.rejectEvent('ev-spectacle-souk'), isFalse);
+      expect(state.events.eventById('ev-spectacle-souk'), isNotNull);
+      expect(
+        state.events.eventById('ev-spectacle-souk')!.status,
+        EventStatus.draft,
+      );
+    });
+
+    test('an admin refuses an event and it leaves the catalogue', () {
+      final state = signedInAs('admin@eventhub.tn');
+
+      expect(state.events.rejectEvent('ev-spectacle-souk'), isTrue);
+      expect(state.events.eventById('ev-spectacle-souk'), isNull);
+      expect(
+        state.events.eventsAwaitingValidation.map((e) => e.id),
+        isNot(contains('ev-spectacle-souk')),
+      );
+    });
+
+    test('a validated event can no longer be validated twice', () {
+      final state = signedInAs('admin@eventhub.tn');
+      state.events.validateEvent('ev-spectacle-souk');
+
+      expect(state.events.validateEvent('ev-spectacle-souk'), isFalse);
+    });
+  });
 }

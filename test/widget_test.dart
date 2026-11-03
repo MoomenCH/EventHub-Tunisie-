@@ -1,8 +1,11 @@
 import 'package:eventhub_tunisie/main.dart';
 import 'package:eventhub_tunisie/providers/app_providers.dart';
 import 'package:eventhub_tunisie/widgets/event_card.dart' show EventCard;
+import 'package:eventhub_tunisie/views/home/event_detail_page.dart'
+    show EventDetailPage;
 import 'package:eventhub_tunisie/views/organizer/organizer_pages.dart'
     show CreateEventPage;
+import 'package:eventhub_tunisie/views/user/profile_page.dart' show ProfilePage;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -265,4 +268,138 @@ void main() {
     expect(find.textContaining('CMD-'), findsWidgets);
     expect(state.reservations.cart, isEmpty);
   });
+
+  testWidgets('a member flags an event from its detail page', (tester) async {
+    final state = await bootApp(tester);
+    await tapAt(tester, find.text("Continuer en tant qu'invité"));
+    final pendingBefore = state.reports.pendingReports.length;
+
+    await tapAt(tester, find.byType(EventCard).first);
+
+    final trigger = find.byKey(const ValueKey('report-event'));
+    await tester.dragUntilVisible(
+      trigger,
+      find.descendant(
+        of: find.byType(EventDetailPage),
+        matching: find.byType(CustomScrollView),
+      ),
+      const Offset(0, -200),
+    );
+    await tapAt(tester, trigger);
+
+    expect(find.text('Signaler une erreur'), findsOneWidget);
+    await tapAt(tester, find.text('Horaires incorrects'));
+
+    await tester.enterText(
+      find.byKey(const ValueKey('report-message')),
+      'Trop court',
+    );
+    await tapAt(tester, find.byKey(const ValueKey('report-submit')));
+    expect(find.textContaining('Décrivez le problème'), findsOneWidget);
+    expect(state.reports.pendingReports.length, pendingBefore);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('report-message')),
+      'La pièce démarre à 20h30, l\'affiche indique 21h00.',
+    );
+    await tapAt(tester, find.byKey(const ValueKey('report-submit')));
+
+    expect(find.text('Signaler une erreur'), findsNothing);
+    expect(find.textContaining('Signalement transmis'), findsOneWidget);
+    expect(state.reports.pendingReports.length, pendingBefore + 1);
+    expect(state.reports.pendingReports.first.reason, 'Horaires incorrects');
+  });
+
+  testWidgets('the admin space moderates reports and validates events', (
+    tester,
+  ) async {
+    final state = await bootApp(tester);
+
+    await tapAt(tester, find.text('Se connecter'));
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'nom@exemple.tn'),
+      'admin@eventhub.tn',
+    );
+    await tapAt(tester, find.widgetWithText(InkWell, 'Se connecter'));
+    expect(state.auth.isAdmin, isTrue);
+
+    await tapAt(tester, find.text('Profil'));
+    final adminTile = find.text('Espace administration');
+    await tester.dragUntilVisible(
+      adminTile,
+      find.descendant(
+        of: find.byType(ProfilePage),
+        matching: find.byType(ListView),
+      ),
+      const Offset(0, -150),
+    );
+    await tester.pumpAndSettle();
+    await tapAt(tester, adminTile);
+
+    expect(find.text('Sonia Trabelsi'), findsOneWidget);
+    expect(find.textContaining('à traiter'), findsWidgets);
+
+    await tapAt(tester, find.text('Événements'));
+    expect(
+      find.byKey(const ValueKey('validate-event-ev-spectacle-souk')),
+      findsOneWidget,
+    );
+    await tapAt(
+      tester,
+      find.byKey(const ValueKey('validate-event-ev-spectacle-souk')),
+    );
+
+    expect(find.textContaining('Événement validé'), findsOneWidget);
+    expect(
+      state.events.eventById('ev-spectacle-souk')!.availabilityLabel,
+      'Disponible',
+    );
+
+    await tapAt(tester, find.text('Signalements'));
+    final firstId = state.reports.pendingReports.first.id;
+    await dragUntilInSheet(tester, find.byKey(ValueKey('resolve-$firstId')));
+    await tapAt(tester, find.byKey(ValueKey('resolve-$firstId')));
+
+    expect(find.textContaining('Signalement archivé'), findsOneWidget);
+    expect(
+      state.reports.pendingReports.map((r) => r.id),
+      isNot(contains(firstId)),
+    );
+    expect(state.reports.closedReports.map((r) => r.id), contains(firstId));
+  });
+
+  testWidgets('a member never sees the administration entry point', (
+    tester,
+  ) async {
+    final state = await bootApp(tester);
+    await tapAt(tester, find.text("Continuer en tant qu'invité"));
+
+    await tapAt(tester, find.text('Profil'));
+    await tester.dragUntilVisible(
+      find.text('Aide & support'),
+      find.descendant(
+        of: find.byType(ProfilePage),
+        matching: find.byType(ListView),
+      ),
+      const Offset(0, -150),
+    );
+    await tester.pumpAndSettle();
+
+    expect(state.auth.isAdmin, isFalse);
+    expect(find.text('Aide & support'), findsOneWidget);
+    expect(find.text('Espace administration'), findsNothing);
+  });
+}
+
+Future<void> dragUntilInSheet(WidgetTester tester, Finder target) async {
+  if (target.evaluate().isNotEmpty) return;
+  await tester.dragUntilVisible(
+    target,
+    find.descendant(
+      of: find.byType(TabBarView),
+      matching: find.byType(ListView),
+    ),
+    const Offset(0, -200),
+  );
+  await tester.pumpAndSettle();
 }
