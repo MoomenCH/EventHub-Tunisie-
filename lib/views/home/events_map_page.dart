@@ -7,6 +7,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/event_filter.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/responsive.dart';
 import '../../widgets/tunisia_map.dart';
 
 /// Interactive map of the geolocated events, filtered by zone.
@@ -41,69 +42,102 @@ class _EventsMapPageState extends State<EventsMapPage> {
         ? null
         : state.events.eventById(_selected!.id);
 
+    final header = Column(
+      children: [
+        PageHeader(
+          title: 'Carte des événements',
+          subtitle: '${shown.length} événements géolocalisés',
+          actions: [
+            IconButton(
+              onPressed: () {
+                _transform.value = Matrix4.identity();
+                setState(() => _selected = null);
+              },
+              icon: const Icon(Icons.center_focus_weak_rounded, size: 21),
+              tooltip: 'Recentrer la carte',
+            ),
+          ],
+        ),
+        ZoneChips(
+          active: _zone,
+          onTap: (key) => setState(() {
+            _zone = key;
+            _selected = null;
+          }),
+        ),
+      ],
+    );
+
+    final mapArea = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+      child: shown.isEmpty
+          ? const NoResultsPlaceholder()
+          : TunisiaMap(
+              controller: _transform,
+              pins: [
+                for (final event in shown)
+                  TunisiaPin(
+                    id: event.id,
+                    label: event.city,
+                    point: event.location,
+                    color: _pinColor(event),
+                    radius: event.isFeatured ? 7.5 : 6,
+                    selected: event.id == selectedLive?.id,
+                    halo: event.id == selectedLive?.id,
+                  ),
+              ],
+              onTap: (pin, _) {
+                if (pin == null) return;
+                setState(
+                  () => _selected = shown.firstWhere((e) => e.id == pin.id),
+                );
+              },
+            ),
+    );
+
+    final sidePanel = selectedLive != null
+        ? _SelectedEventCard(
+            event: selectedLive,
+            rating: state.events.ratingOf(selectedLive),
+          )
+        : const _MapHint();
+
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      body: Column(
-        children: [
-          PageHeader(
-            title: 'Carte des événements',
-            subtitle: '${shown.length} événements géolocalisés',
-            actions: [
-              IconButton(
-                onPressed: () {
-                  _transform.value = Matrix4.identity();
-                  setState(() => _selected = null);
-                },
-                icon: const Icon(Icons.center_focus_weak_rounded, size: 21),
-                tooltip: 'Recentrer la carte',
+      // On a wide window the map keeps its square-ish shape and the selected
+      // event moves beside it instead of under it.
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < kDesktopBreakpoint) {
+            return Column(
+              children: [
+                header,
+                Expanded(child: mapArea),
+                sidePanel,
+              ],
+            );
+          }
+          return Column(
+            children: [
+              header,
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: mapArea),
+                    SizedBox(
+                      width: 340,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: sidePanel,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
-          ),
-          ZoneChips(
-            active: _zone,
-            onTap: (key) => setState(() {
-              _zone = key;
-              _selected = null;
-            }),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-              child: shown.isEmpty
-                  ? const NoResultsPlaceholder()
-                  : TunisiaMap(
-                      controller: _transform,
-                      pins: [
-                        for (final event in shown)
-                          TunisiaPin(
-                            id: event.id,
-                            label: event.city,
-                            point: event.location,
-                            color: _pinColor(event),
-                            radius: event.isFeatured ? 7.5 : 6,
-                            selected: event.id == selectedLive?.id,
-                            halo: event.id == selectedLive?.id,
-                          ),
-                      ],
-                      onTap: (pin, _) {
-                        if (pin == null) return;
-                        setState(
-                          () => _selected = shown.firstWhere(
-                            (e) => e.id == pin.id,
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ),
-          if (selectedLive != null)
-            _SelectedEventCard(
-              event: selectedLive,
-              rating: state.events.ratingOf(selectedLive),
-            )
-          else
-            const _MapHint(),
-        ],
+          );
+        },
       ),
     );
   }

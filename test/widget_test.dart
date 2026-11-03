@@ -423,6 +423,22 @@ void main() {
     expect(second.left, greaterThan(first.left));
     expect(second.top, closeTo(first.top, 1));
   });
+
+  testWidgets('the map puts the selected event beside it on a wide window', (
+    tester,
+  ) async {
+    await bootApp(tester, logicalSize: const Size(1200, 900));
+    await tapAt(tester, find.text("Continuer en tant qu'invité"));
+    await tapAt(tester, find.byTooltip('Voir la carte'));
+
+    expect(find.text('Carte des événements'), findsOneWidget);
+
+    final mapRect = tester.getRect(find.byType(InteractiveViewer));
+    final hintRect = tester.getRect(find.textContaining('Pincez pour zoomer'));
+    // Side panel, not a column under the map: the help text sits to the right.
+    expect(hintRect.left, greaterThan(mapRect.right));
+    expect(hintRect.top, lessThan(mapRect.bottom));
+  });
 }
 
 Future<void> dragUntilInSheet(WidgetTester tester, Finder target) async {
