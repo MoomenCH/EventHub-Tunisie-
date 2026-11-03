@@ -112,7 +112,7 @@ flutter analyze
 flutter test
 ```
 
-60 tests (unitaires et widget) couvrent l'authentification, les statuts, les places, le panier
+62 tests (unitaires et widget) couvrent l'authentification, les statuts, les places, le panier
 et les commandes, les filtres de date et de zone, la carte, les avis, la modération et les gardes
 de rôle, ainsi que les parcours complets : ajout au panier puis paiement, signalement depuis le
 détail d'un événement, validation d'un événement en attente, et vérification qu'un membre n'a

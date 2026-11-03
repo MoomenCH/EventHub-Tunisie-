@@ -394,6 +394,28 @@ void main() {
     expect(find.text('Espace administration'), findsNothing);
   });
 
+  testWidgets('a phone width keeps one column and stacks the map card', (
+    tester,
+  ) async {
+    await bootApp(tester);
+    await tapAt(tester, find.text("Continuer en tant qu'invité"));
+
+    expect(find.byType(AppBottomNav), findsOneWidget);
+    expect(find.byKey(const ValueKey('event-grid')), findsNothing);
+
+    final first = tester.getRect(find.byType(EventCard).first);
+    final second = tester.getRect(find.byType(EventCard).at(1));
+    expect(second.left, closeTo(first.left, 1));
+    expect(second.top, greaterThan(first.bottom));
+
+    await tapAt(tester, find.byTooltip('Voir la carte'));
+
+    final mapRect = tester.getRect(find.byType(InteractiveViewer));
+    final hintRect = tester.getRect(find.textContaining('Pincez pour zoomer'));
+    expect(hintRect.top, greaterThan(mapRect.bottom));
+    expect(hintRect.left, lessThan(mapRect.right));
+  });
+
   testWidgets('a desktop window swaps the bottom bar for a rail and a grid', (
     tester,
   ) async {
