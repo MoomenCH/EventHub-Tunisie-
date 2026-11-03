@@ -85,6 +85,56 @@ const kZones = <Zone>[
 Zone zoneByKey(String key) =>
     kZones.firstWhere((z) => z.key == key, orElse: () => kZones.first);
 
+/// Stylised outline of Tunisia, traced clockwise from the north-west corner.
+/// Deliberately coarse — the demo draws the map itself instead of pulling a
+/// tile service — but close enough to read as the country.
+const kTunisiaOutline = <GeoPoint>[
+  GeoPoint(36.95, 8.23),
+  GeoPoint(37.24, 8.62),
+  GeoPoint(37.45, 8.73),
+  GeoPoint(37.25, 9.20),
+  GeoPoint(37.10, 9.60),
+  GeoPoint(37.27, 9.86),
+  GeoPoint(37.40, 9.92),
+  GeoPoint(37.30, 10.05),
+  GeoPoint(37.10, 10.20),
+  GeoPoint(36.95, 10.22),
+  GeoPoint(36.85, 10.33),
+  GeoPoint(37.00, 10.53),
+  GeoPoint(37.05, 10.95),
+  GeoPoint(36.83, 11.10),
+  GeoPoint(36.60, 10.98),
+  GeoPoint(36.42, 10.53),
+  GeoPoint(36.25, 10.50),
+  GeoPoint(35.98, 10.57),
+  GeoPoint(35.83, 10.64),
+  GeoPoint(35.78, 10.83),
+  GeoPoint(35.60, 10.90),
+  GeoPoint(35.47, 11.07),
+  GeoPoint(35.20, 10.90),
+  GeoPoint(34.95, 10.78),
+  GeoPoint(34.74, 10.76),
+  GeoPoint(34.40, 10.65),
+  GeoPoint(34.05, 10.30),
+  GeoPoint(33.88, 10.09),
+  GeoPoint(33.95, 10.30),
+  GeoPoint(33.85, 10.60),
+  GeoPoint(33.79, 10.88),
+  GeoPoint(33.30, 11.40),
+  GeoPoint(33.13, 11.56),
+  GeoPoint(32.10, 11.05),
+  GeoPoint(30.95, 10.25),
+  GeoPoint(30.78, 9.85),
+  GeoPoint(30.42, 9.40),
+  GeoPoint(30.25, 9.05),
+  GeoPoint(31.20, 8.60),
+  GeoPoint(32.10, 8.30),
+  GeoPoint(33.30, 8.20),
+  GeoPoint(34.60, 8.25),
+  GeoPoint(35.50, 8.30),
+  GeoPoint(36.30, 8.20),
+];
+
 /// Known venue cities with their coordinates and the zone they belong to.
 class TunisianCity {
   const TunisianCity(this.name, this.region, {this.point});

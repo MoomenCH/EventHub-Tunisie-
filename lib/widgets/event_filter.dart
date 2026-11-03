@@ -324,6 +324,72 @@ class EventFilterBar extends StatelessWidget {
   }
 }
 
+/// Chips for the geographic zones. The map tab and the feed share this row so
+/// both filter with the same centre-plus-radius rule.
+class ZoneChips extends StatelessWidget {
+  const ZoneChips({
+    super.key,
+    required this.active,
+    required this.onTap,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16),
+  });
+
+  final String active;
+  final ValueChanged<String> onTap;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 40,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: padding,
+        itemCount: kZones.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final zone = kZones[i];
+          final selected = zone.key == active;
+          return GestureDetector(
+            key: ValueKey('zone-filter-${zone.key}'),
+            onTap: () => onTap(zone.key),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 170),
+              padding: const EdgeInsets.symmetric(horizontal: 13),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: selected ? AppColors.primaryDark : AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                border: Border.all(
+                  color: selected ? AppColors.primaryDark : AppColors.hairline,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.public_rounded,
+                    size: 14,
+                    color: selected ? Colors.white : AppColors.inkSoft,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    zone.label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: selected ? Colors.white : AppColors.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 /// Empty-state shown when no event matches the current filters.
 class NoResultsPlaceholder extends StatelessWidget {
   const NoResultsPlaceholder({super.key});

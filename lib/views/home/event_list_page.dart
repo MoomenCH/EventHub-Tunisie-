@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../providers/app_providers.dart';
+import '../../main.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/event_card.dart';
 import '../../widgets/event_filter.dart';
 import '../../widgets/page_header.dart';
+import 'events_map_page.dart';
 
 class EventListPage extends StatefulWidget {
   const EventListPage({super.key});
@@ -101,6 +103,11 @@ class _FeedHeader extends StatelessWidget {
             showBack: false,
             leading: const CityPicker(compact: true),
             actions: [
+              IconButton(
+                onPressed: () => Nav.push(context, const EventsMapPage()),
+                icon: const Icon(Icons.map_outlined, size: 21),
+                tooltip: 'Voir la carte',
+              ),
               IconButton(
                 onPressed: () => ScaffoldMessenger.of(context)
                   ..hideCurrentSnackBar()

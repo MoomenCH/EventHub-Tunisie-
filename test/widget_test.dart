@@ -114,4 +114,48 @@ void main() {
     expect(find.textContaining('Carthage'), findsWidgets);
     expect(find.textContaining('Derby de Tunis'), findsNothing);
   });
+
+  testWidgets('the feed labels each event with its availability status', (
+    tester,
+  ) async {
+    await bootApp(tester);
+    await tapAt(tester, find.text("Continuer en tant qu'invité"));
+
+    expect(find.text('Disponible'), findsWidgets);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Rechercher un événement...'),
+      'Derby',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Presque complet'), findsWidgets);
+  });
+
+  testWidgets('the map opens from the feed and filters by zone', (
+    tester,
+  ) async {
+    await bootApp(tester);
+    await tapAt(tester, find.text("Continuer en tant qu'invité"));
+
+    await tapAt(tester, find.byTooltip('Voir la carte'));
+
+    expect(find.text('Carte des événements'), findsOneWidget);
+    expect(find.textContaining('événements géolocalisés'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('zone-filter-grand-tunis')),
+      findsOneWidget,
+    );
+    expect(find.text('Toute la Tunisie'), findsOneWidget);
+
+    String counter() => tester
+        .widget<Text>(find.textContaining('événements géolocalisés'))
+        .data!;
+    final countryWide = counter();
+
+    await tapAt(tester, find.byKey(const ValueKey('zone-filter-grand-tunis')));
+
+    expect(counter(), isNot(countryWide));
+    expect(find.textContaining('Pincez pour zoomer'), findsOneWidget);
+  });
 }
