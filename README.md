@@ -137,11 +137,15 @@ python -m http.server 8765 --bind 0.0.0.0 --directory build/web
 | Lien | URL | Ce qu'il affiche |
 | --- | --- | --- |
 | Web | `http://127.0.0.1:8765/` | fenêtre pleine, rail de navigation et grille dès 1024 px |
-| Mobile (cadre) | `http://127.0.0.1:8765/phone.html` | l'app dans un cadre 390 × 844, barre de navigation en bas |
+| Mobile (cadre) | `http://127.0.0.1:8765/phone.html` | l'app dans un cadre 390 × 844 **sur ordinateur** ; sous 700 px le cadre disparaît et l'app passe en plein écran |
 | Téléphone réel | `http://192.168.1.18:8765/` (même Wi-Fi) | version installable en PWA (« Ajouter à l'écran d'accueil ») |
 
 `--bind 0.0.0.0` expose le serveur statique sur le réseau local le temps de la démo : aucune
 donnée sensible, tout est en mémoire, mais n'utilisez pas ce drapeau sur un réseau partagé.
+
+Le chargeur Flutter web impose son propre viewport (`width=device-width, maximum-scale=5.0`, il
+écrase celui du `index.html`) : un pincement peut donc dézoomer toute la page et l'affichage paraît
+alors minuscule. Rétablir le zoom du navigateur à 100 %, ou passer par le PWA installé.
 
 ## Choix et limites
 
