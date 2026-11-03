@@ -121,9 +121,14 @@ aucun accès à l'administration. Les tests widget détectent aussi les `RenderF
 ## Build
 
 ```bash
-flutter build web --release    # build/  → à publier tel quel sur GitHub Pages
-flutter build apk --release    # build/app/outputs/flutter-apk/app-release.apk
+flutter build web --release    # ~42 Mo dans build/web, prêt à publier tel quel
+                               # (GitHub Pages : pousser build/web sur gh-pages)
+flutter build apk --release    # nécessite un Android SDK (ANDROID_HOME)
 ```
+
+La démo rendue sur ce poste est le bundle web (`build/web`, compilé sans erreur) ; l'APK n'a pas
+pu être produit ici faute de SDK Android installé. Un serveur local suffit pour retrouver
+l'application : `python -m http.server 8901 --directory build/web`.
 
 ## Choix et limites
 
