@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../data/app_state.dart';
-import '../data/mock_data.dart';
+import '../services/seed_data.dart';
 import '../main.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';

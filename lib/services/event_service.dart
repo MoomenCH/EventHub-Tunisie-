@@ -1,0 +1,182 @@
+import '../models/models.dart';
+import 'demo_database.dart';
+
+enum SortLabel {
+  byDate,
+  byPrice,
+  byPopularity;
+
+  String get label => switch (this) {
+    SortLabel.byDate => 'Date',
+    SortLabel.byPrice => 'Prix',
+    SortLabel.byPopularity => 'Popularité',
+  };
+}
+
+/// Catalogue rules: queries, sorting, favourites and the organiser's rights
+/// over their own events.
+class EventService {
+  EventService(this._db);
+
+  final DemoDatabase _db;
+
+  List<AppEvent> get all => List.unmodifiable(_db.events);
+
+  List<AppEvent> get upcoming {
+    final now = DateTime.now();
+    return _db.events.where((e) => !e.startsAt.isBefore(now)).toList();
+  }
+
+  List<AppEvent> get past {
+    final now = DateTime.now();
+    return _db.events.where((e) => e.startsAt.isBefore(now)).toList()
+      ..sort((a, b) => b.startsAt.compareTo(a.startsAt));
+  }
+
+  AppEvent? byId(String id) => _db.eventById(id);
+
+  List<AppEvent> featured({int limit = 3}) {
+    final pool = upcoming;
+    final flagged = pool.where((e) => e.isFeatured).toList();
+    if (flagged.length >= limit) return flagged;
+    return [...flagged, ...pool.where((e) => !e.isFeatured)].take(limit).toList();
+  }
+
+  /// Feed content: category + search + sort, with the selected city boosted
+  /// to the top instead of hiding the rest of the country.
+  List<AppEvent> feed({
+    required String city,
+    required String category,
+    required String query,
+    required SortLabel sort,
+  }) {
+    final q = query.trim().toLowerCase();
+    final matches = _db.events.where((e) {
+      if (e.effectiveStatus == EventStatus.past) return false;
+      if (category != 'tous' && e.categoryKey != category) return false;
+      if (q.isEmpty) return true;
+      return e.title.toLowerCase().contains(q) ||
+          e.tagline.toLowerCase().contains(q) ||
+          e.venue.toLowerCase().contains(q) ||
+          e.city.toLowerCase().contains(q) ||
+          e.headliner.toLowerCase().contains(q);
+    }).toList();
+
+    matches.sort((a, b) {
+      final near = (b.city == city ? 1 : 0) - (a.city == city ? 1 : 0);
+      if (near != 0) return near;
+      return switch (sort) {
+        SortLabel.byDate => a.startsAt.compareTo(b.startsAt),
+        SortLabel.byPrice => a.bestPrice.compareTo(b.bestPrice),
+        SortLabel.byPopularity => b.rating.compareTo(a.rating),
+      };
+    });
+    return matches;
+  }
+
+  Set<String> get favourites => Set.unmodifiable(_db.favourites);
+
+  bool isFavourite(String eventId) => _db.favourites.contains(eventId);
+
+  void toggleFavourite(String eventId) {
+    if (!_db.favourites.remove(eventId)) _db.favourites.add(eventId);
+  }
+
+  // ------------------------------------------------------------- organiser
+
+  List<AppEvent> get managedEvents =>
+      _db.events.where((e) => _db.managedEventIds.contains(e.id)).toList()
+        ..sort((a, b) => b.startsAt.compareTo(a.startsAt));
+
+  bool manages(String eventId) => _db.managedEventIds.contains(eventId);
+
+  /// Security rule from the brief: only the owning organiser may edit or
+  /// archive an event, and an attendee may not touch one at all.
+  bool canModify(String eventId, UserAccount? user) =>
+      user != null &&
+      user.role == UserRole.organizer &&
+      _db.managedEventIds.contains(eventId);
+
+  int get ticketsSold => managedEvents.fold(0, (sum, e) => sum + e.sold);
+
+  double get revenue => managedEvents.fold(0, (sum, e) => sum + e.revenue);
+
+  AppEvent publish({
+    required String title,
+    required String tagline,
+    required String categoryKey,
+    required String city,
+    required String venue,
+    required DateTime startsAt,
+    required double price,
+    required int capacity,
+    required String description,
+    GeoPoint? point,
+  }) {
+    final event = AppEvent(
+      id: 'ev-user-${DateTime.now().millisecondsSinceEpoch}',
+      title: title,
+      tagline: tagline.isEmpty ? 'Nouvel événement' : tagline,
+      categoryKey: categoryKey,
+      city: city,
+      venue: venue,
+      address: '$venue, $city',
+      startsAt: startsAt,
+      timeLabel: timeLabel(startsAt),
+      price: price,
+      capacity: capacity,
+      sold: 0,
+      rating: 0,
+      reviewCount: 0,
+      description: description,
+      highlights: const ['Événement publié via EventHub'],
+      seatTiers: [
+        SeatTier(label: 'Plein tarif', price: price, remaining: capacity),
+      ],
+      gateLabel: 'Controle billetterie EventHub',
+      point: point,
+    );
+    _db.events.insert(0, event);
+    _db.managedEventIds.add(event.id);
+    return event;
+  }
+
+  bool update(AppEvent event, UserAccount? user) {
+    if (!canModify(event.id, user)) return false;
+    _db.replaceEvent(event);
+    return true;
+  }
+
+  bool archive(String eventId, UserAccount? user) {
+    if (!canModify(eventId, user)) return false;
+    _db.events.removeWhere((e) => e.id == eventId);
+    _db.managedEventIds.remove(eventId);
+    return true;
+  }
+
+  // ------------------------------------------------------------- seats
+
+  void takeSeats(String eventId, int seats) {
+    final event = _db.eventById(eventId);
+    if (event == null) return;
+    _db.replaceEvent(event.copyWith(sold: (event.sold + seats).clamp(0, event.capacity)));
+  }
+
+  void releaseSeats(String eventId, int seats) {
+    final event = _db.eventById(eventId);
+    if (event == null) return;
+    _db.replaceEvent(event.copyWith(sold: (event.sold - seats).clamp(0, event.capacity)));
+  }
+
+  double ratingOf(AppEvent event) =>
+      _db.ratingOverrides[event.id] ?? event.rating;
+
+  int reviewCountOf(AppEvent event) =>
+      _db.reviewCountOverrides[event.id] ?? event.reviewCount;
+
+  void applyRatingDelta(AppEvent event, int newRating) {
+    final total = event.rating * event.reviewCount + newRating;
+    _db.ratingOverrides[event.id] = total / (event.reviewCount + 1);
+    _db.reviewCountOverrides[event.id] = event.reviewCount + 1;
+  }
+}

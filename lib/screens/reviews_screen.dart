@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/app_state.dart';
-import '../data/mock_data.dart';
+import '../services/seed_data.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
