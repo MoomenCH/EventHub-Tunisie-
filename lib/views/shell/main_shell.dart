@@ -4,6 +4,7 @@ import '../../providers/app_providers.dart';
 import '../../main.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/responsive.dart';
 import '../home/event_list_page.dart';
 import '../organizer/organizer_pages.dart';
 import '../reservation/my_reservations_page.dart';
@@ -83,14 +84,73 @@ class _MainShellState extends State<MainShell> {
 
     return ShellScope(
       go: (target) => setState(() => _index = target.clamp(0, tabs.length - 1)),
-      child: Scaffold(
-        backgroundColor: AppColors.canvas,
-        body: IndexedStack(index: index, children: pages),
-        bottomNavigationBar: AppBottomNav(
-          items: tabs,
-          index: index,
-          onChanged: (i) => setState(() => _index = i),
-        ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final page = IndexedStack(index: index, children: pages);
+          // A desktop window is too wide for a bottom bar: the same tabs
+          // become a rail and the selected page keeps a readable column.
+          if (constraints.maxWidth >= kDesktopBreakpoint) {
+            return Scaffold(
+              backgroundColor: AppColors.canvas,
+              body: Row(
+                children: [
+                  NavigationRail(
+                    selectedIndex: index,
+                    labelType: NavigationRailLabelType.all,
+                    backgroundColor: AppColors.surface,
+                    indicatorColor: AppColors.primarySoft,
+                    selectedIconTheme: const IconThemeData(
+                      color: AppColors.primaryDark,
+                    ),
+                    unselectedIconTheme: const IconThemeData(
+                      color: AppColors.inkFaint,
+                    ),
+                    selectedLabelTextStyle: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primaryDark,
+                    ),
+                    unselectedLabelTextStyle: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.inkFaint,
+                    ),
+                    leading: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Icon(
+                        Icons.confirmation_number_rounded,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    onDestinationSelected: (i) => setState(() => _index = i),
+                    destinations: [
+                      for (final tab in tabs)
+                        NavigationRailDestination(
+                          icon: Icon(tab.icon),
+                          selectedIcon: Icon(tab.activeIcon),
+                          label: Text(tab.label),
+                        ),
+                    ],
+                  ),
+                  const VerticalDivider(
+                    width: 1,
+                    thickness: 1,
+                    color: AppColors.hairline,
+                  ),
+                  Expanded(child: ReadableWidth(maxWidth: 980, child: page)),
+                ],
+              ),
+            );
+          }
+          return Scaffold(
+            backgroundColor: AppColors.canvas,
+            body: page,
+            bottomNavigationBar: AppBottomNav(
+              items: tabs,
+              index: index,
+              onChanged: (i) => setState(() => _index = i),
+            ),
+          );
+        },
       ),
     );
   }

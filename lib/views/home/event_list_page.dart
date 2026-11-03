@@ -6,6 +6,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/event_card.dart';
 import '../../widgets/event_filter.dart';
 import '../../widgets/page_header.dart';
+import '../../widgets/responsive.dart';
 import '../reservation/cart_page.dart';
 import 'events_map_page.dart';
 
@@ -70,11 +71,30 @@ class _EventsFeedScreenState extends State<EventListPage> {
           Expanded(
             child: events.isEmpty
                 ? const NoResultsPlaceholder()
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                    itemCount: events.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, i) => EventCard(event: events[i]),
+                : LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns = Breakpoints.columnsFor(
+                        constraints.maxWidth,
+                      );
+                      if (columns == 1) {
+                        return ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                          itemCount: events.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (context, i) =>
+                              EventCard(event: events[i]),
+                        );
+                      }
+                      return GridView.builder(
+                        key: const ValueKey('event-grid'),
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                        gridDelegate: feedGridDelegate(columns),
+                        itemCount: events.length,
+                        itemBuilder: (context, i) =>
+                            EventCard(event: events[i]),
+                      );
+                    },
                   ),
           ),
         ],

@@ -1,5 +1,6 @@
 import 'package:eventhub_tunisie/main.dart';
 import 'package:eventhub_tunisie/providers/app_providers.dart';
+import 'package:eventhub_tunisie/widgets/common.dart' show AppBottomNav;
 import 'package:eventhub_tunisie/widgets/event_card.dart' show EventCard;
 import 'package:eventhub_tunisie/views/home/event_detail_page.dart'
     show EventDetailPage;
@@ -10,9 +11,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  Future<AppProviders> bootApp(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1170, 2532);
+  Future<AppProviders> bootApp(
+    WidgetTester tester, {
+    Size logicalSize = const Size(390, 844),
+  }) async {
     tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = logicalSize * 3;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
@@ -388,6 +392,36 @@ void main() {
     expect(state.auth.isAdmin, isFalse);
     expect(find.text('Aide & support'), findsOneWidget);
     expect(find.text('Espace administration'), findsNothing);
+  });
+
+  testWidgets('a desktop window swaps the bottom bar for a rail and a grid', (
+    tester,
+  ) async {
+    await bootApp(tester, logicalSize: const Size(1440, 900));
+    await tapAt(tester, find.text("Continuer en tant qu'invité"));
+
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(AppBottomNav), findsNothing);
+    expect(find.byKey(const ValueKey('event-grid')), findsOneWidget);
+    expect(find.byType(EventCard).evaluate().length, greaterThan(2));
+
+    await tapAt(tester, find.text('Profil'));
+    expect(find.text('Mon Profil'), findsOneWidget);
+  });
+
+  testWidgets('a tablet width shows the feed as a two column grid', (
+    tester,
+  ) async {
+    await bootApp(tester, logicalSize: const Size(800, 1000));
+    await tapAt(tester, find.text("Continuer en tant qu'invité"));
+
+    expect(find.byType(AppBottomNav), findsOneWidget);
+    expect(find.byKey(const ValueKey('event-grid')), findsOneWidget);
+
+    final first = tester.getRect(find.byType(EventCard).first);
+    final second = tester.getRect(find.byType(EventCard).at(1));
+    expect(second.left, greaterThan(first.left));
+    expect(second.top, closeTo(first.top, 1));
   });
 }
 
