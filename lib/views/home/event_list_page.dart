@@ -6,6 +6,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/event_card.dart';
 import '../../widgets/event_filter.dart';
 import '../../widgets/page_header.dart';
+import '../reservation/cart_page.dart';
 import 'events_map_page.dart';
 
 class EventListPage extends StatefulWidget {
@@ -112,6 +113,16 @@ class _FeedHeader extends StatelessWidget {
             showBack: false,
             leading: const CityPicker(compact: true),
             actions: [
+              IconButton(
+                onPressed: () => Nav.push(context, const CartPage()),
+                tooltip: 'Mon panier',
+                icon: Badge(
+                  isLabelVisible: state.reservations.cart.isNotEmpty,
+                  label: Text('${state.reservations.cart.length}'),
+                  backgroundColor: AppColors.danger,
+                  child: const Icon(Icons.shopping_bag_outlined, size: 21),
+                ),
+              ),
               IconButton(
                 onPressed: () => Nav.push(context, const EventsMapPage()),
                 icon: const Icon(Icons.map_outlined, size: 21),

@@ -81,6 +81,102 @@ void main() {
     });
   });
 
+  group('Cart and orders', () {
+    test('adding the same tier twice merges into one line', () {
+      final state = AppProviders();
+      final event = state.events.eventById('ev-carthage')!;
+      final tier = event.seatTiers.first;
+
+      state.reservations.addToCart(event, tier);
+      state.reservations.addToCart(event, tier, seats: 2);
+
+      expect(state.reservations.cart, hasLength(1));
+      expect(state.reservations.cartSeats, 3);
+      expect(state.reservations.cartTotal, tier.price * 3);
+    });
+
+    test('a stepper brought back to zero removes the line', () {
+      final state = AppProviders();
+      final event = state.events.eventById('ev-carthage')!;
+      final tier = event.seatTiers.first;
+      state.reservations.addToCart(event, tier);
+
+      state.reservations.setCartSeats(event.id, tier.label, 0);
+
+      expect(state.reservations.cart, isEmpty);
+    });
+
+    test('checking out books every line under one order reference', () {
+      final state = AppProviders();
+      final events = state.events.visibleEvents
+          .where((e) => e.seatTiers.isNotEmpty && !e.isSoldOut)
+          .take(2)
+          .toList();
+      expect(events, hasLength(2));
+      for (final event in events) {
+        state.reservations.addToCart(event, event.seatTiers.first);
+      }
+      final soldBefore = events
+          .map((e) => state.events.eventById(e.id)!.sold)
+          .toList();
+
+      final order = state.reservations.checkoutCart(
+        attendeeName: 'Yassine Ben Salem',
+        paymentMethod: 'Carte bancaire',
+      );
+
+      expect(order, isNotNull);
+      expect(order!.bookingIds, hasLength(2));
+      expect(state.reservations.cart, isEmpty);
+      expect(state.reservations.orders.map((o) => o.id), contains(order.id));
+      for (var i = 0; i < events.length; i++) {
+        expect(state.events.eventById(events[i].id)!.sold, soldBefore[i] + 1);
+        final booking = state.reservations.bookingById(order.bookingIds[i])!;
+        expect(booking.orderId, order.id);
+        expect(booking.attendeeName, 'Yassine Ben Salem');
+      }
+      expect(
+        order.total,
+        state.reservations.bookingById(order.bookingIds[0])!.total +
+            state.reservations.bookingById(order.bookingIds[1])!.total,
+      );
+    });
+
+    test('an empty cart cannot be turned into an order', () {
+      final state = AppProviders();
+      expect(
+        state.reservations.checkoutCart(
+          attendeeName: 'Yassine Ben Salem',
+          paymentMethod: 'Carte bancaire',
+        ),
+        isNull,
+      );
+      expect(state.reservations.orders, isEmpty);
+    });
+
+    test('a pay-on-site order holds the seats without selling them', () {
+      final state = AppProviders();
+      final event = state.events.visibleEvents.firstWhere(
+        (e) => e.seatTiers.isNotEmpty && !e.isSoldOut,
+      );
+      state.reservations.addToCart(event, event.seatTiers.first);
+      final soldBefore = event.sold;
+
+      final order = state.reservations.checkoutCart(
+        attendeeName: 'Yassine Ben Salem',
+        paymentMethod: 'Paiement à l\'entrée',
+        status: BookingStatus.pending,
+      );
+
+      expect(order, isNotNull);
+      expect(
+        state.reservations.bookingById(order!.bookingIds.first)!.status,
+        BookingStatus.pending,
+      );
+      expect(state.events.eventById(event.id)!.sold, soldBefore);
+    });
+  });
+
   group('EventService', () {
     test('visibleEvents hides past events and honours the category filter', () {
       final state = AppProviders();

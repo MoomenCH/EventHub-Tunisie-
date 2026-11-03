@@ -51,4 +51,51 @@ class ReservationProvider extends ChangeNotifier {
     if (changed) notifyListeners();
     return changed;
   }
+
+  // ---------------------------------------------------------------- panier
+
+  List<CartLine> get cart => _service.cart;
+  List<Order> get orders => _service.orders;
+  int get cartSeats => _service.cartSeats;
+  double get cartTotal => _service.cartTotal;
+  bool get hasCart => cart.isNotEmpty;
+
+  int seatsInCart(String eventId) => _service.seatsInCart(eventId);
+
+  void addToCart(AppEvent event, SeatTier tier, {int seats = 1}) {
+    _service.addToCart(event, tier, seats: seats);
+    notifyListeners();
+  }
+
+  void setCartSeats(String eventId, String tierLabel, int seats) {
+    _service.setCartSeats(eventId, tierLabel, seats);
+    notifyListeners();
+  }
+
+  void removeFromCart(String eventId, String tierLabel) {
+    _service.removeFromCart(eventId, tierLabel);
+    notifyListeners();
+  }
+
+  void clearCart() {
+    if (cart.isEmpty) return;
+    _service.clearCart();
+    notifyListeners();
+  }
+
+  /// Pays every cart line at once and returns the group order, or null when
+  /// the basket is empty.
+  Order? checkoutCart({
+    required String attendeeName,
+    required String paymentMethod,
+    BookingStatus status = BookingStatus.confirmed,
+  }) {
+    final order = _service.checkout(
+      attendeeName: attendeeName,
+      paymentMethod: paymentMethod,
+      status: status,
+    );
+    if (order != null) notifyListeners();
+    return order;
+  }
 }

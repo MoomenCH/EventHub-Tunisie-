@@ -44,13 +44,15 @@ class _PaymentScreenState extends State<BookingPage> {
   int _step = 0;
   String _method = kPaymentMethods.first;
   bool _paying = false;
+  bool _holderPrefilled = false;
   Booking? _result;
 
   @override
-  void initState() {
-    super.initState();
-    final user = AppScope.of(context).auth.user;
-    _holder.text = user?.fullName ?? '';
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_holderPrefilled) return;
+    _holderPrefilled = true;
+    _holder.text = AppScope.of(context).auth.user?.fullName ?? '';
   }
 
   @override

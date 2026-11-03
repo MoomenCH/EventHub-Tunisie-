@@ -15,6 +15,7 @@ class DemoDatabase {
   final List<AppEvent> events;
   final List<Booking> bookings;
   final List<Review> reviews;
+  final List<CartLine> cart = <CartLine>[];
   final List<Order> orders = <Order>[];
   final Set<String> managedEventIds;
   final Set<String> favourites;

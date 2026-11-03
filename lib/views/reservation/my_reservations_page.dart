@@ -91,10 +91,14 @@ class _ReservationsScreenState extends State<MyReservationsPage> {
                 ? _EmptyReservations(upcoming: _upcoming)
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 2, 16, 28),
-                    itemCount: bookings.length + 1,
+                    itemCount:
+                        bookings.length +
+                        1 +
+                        (state.reservations.orders.isEmpty ? 0 : 1),
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, i) {
                       if (i == 0) return const _EticketNotice();
+                      if (i > bookings.length) return const _OrdersSummary();
                       final booking = bookings[i - 1];
                       return _ReservationCard(
                         booking: booking,
@@ -103,6 +107,63 @@ class _ReservationsScreenState extends State<MyReservationsPage> {
                     },
                   ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Grouped checkouts of the basket: one payment, several tickets.
+class _OrdersSummary extends StatelessWidget {
+  const _OrdersSummary();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final orders = state.reservations.orders.reversed.toList();
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(
+            title: 'Mes commandes',
+            subtitle: 'Paiements groupés du panier',
+          ),
+          const SizedBox(height: 6),
+          for (final order in orders)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.receipt_long_rounded,
+                    size: 15,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${order.ref} • ${order.paymentMethod}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${order.bookingIds.length} billet'
+                    '${order.bookingIds.length > 1 ? 's' : ''} • ${dt(order.total)}',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.inkSoft,
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

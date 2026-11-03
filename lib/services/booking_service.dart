@@ -100,4 +100,112 @@ class BookingService {
     _events.takeSeats(booking.eventId, booking.seats);
     return true;
   }
+
+  // ---------------------------------------------------------------- panier
+
+  List<CartLine> get cart => List.unmodifiable(_db.cart);
+
+  List<Order> get orders => List.unmodifiable(_db.orders);
+
+  int get cartSeats => _db.cart.fold(0, (sum, line) => sum + line.seats);
+
+  double get cartTotal => _db.cart.fold(0, (sum, line) => sum + line.total);
+
+  int seatsInCart(String eventId) => _db.cart
+      .where((line) => line.eventId == eventId)
+      .fold(0, (sum, line) => sum + line.seats);
+
+  /// Adding the same tier twice merges into one line instead of duplicating
+  /// it, so the cart stays readable during the demo.
+  void addToCart(AppEvent event, SeatTier tier, {int seats = 1}) {
+    final index = _db.cart.indexWhere(
+      (line) => line.eventId == event.id && line.tierLabel == tier.label,
+    );
+    if (index == -1) {
+      _db.cart.add(
+        CartLine(
+          eventId: event.id,
+          tierLabel: tier.label,
+          unitPrice: tier.price,
+          seats: seats,
+        ),
+      );
+      return;
+    }
+    _db.cart[index] = _db.cart[index].copyWith(
+      seats: _db.cart[index].seats + seats,
+    );
+  }
+
+  /// Changing seats to zero drops the line, the way a stepper is expected to
+  /// behave on a touch screen.
+  void setCartSeats(String eventId, String tierLabel, int seats) {
+    final index = _db.cart.indexWhere(
+      (line) => line.eventId == eventId && line.tierLabel == tierLabel,
+    );
+    if (index == -1) return;
+    if (seats <= 0) {
+      _db.cart.removeAt(index);
+      return;
+    }
+    _db.cart[index] = _db.cart[index].copyWith(seats: seats);
+  }
+
+  void removeFromCart(String eventId, String tierLabel) => _db.cart.removeWhere(
+    (line) => line.eventId == eventId && line.tierLabel == tierLabel,
+  );
+
+  void clearCart() => _db.cart.clear();
+
+  /// One payment for the whole basket: every line becomes a booking that
+  /// shares the same order reference.
+  Order? checkout({
+    required String attendeeName,
+    required String paymentMethod,
+    BookingStatus status = BookingStatus.confirmed,
+  }) {
+    if (_db.cart.isEmpty) return null;
+    _db.orderCounter += 1;
+    final id = 'ord-${_db.orderCounter}';
+    final bookingIds = <String>[];
+
+    for (final line in List<CartLine>.from(_db.cart)) {
+      final event = _db.eventById(line.eventId);
+      if (event == null) continue;
+      final tier = event.seatTiers.firstWhere(
+        (t) => t.label == line.tierLabel,
+        orElse: () => SeatTier(
+          label: line.tierLabel,
+          price: line.unitPrice,
+          remaining: event.remaining,
+        ),
+      );
+      bookingIds.add(
+        book(
+          event: event,
+          tier: tier,
+          seats: line.seats,
+          attendeeName: attendeeName,
+          status: status,
+          orderId: id,
+        ).id,
+      );
+    }
+
+    if (bookingIds.isEmpty) return null;
+    final total = bookingIds
+        .map((bookedId) => byId(bookedId)!.total)
+        .fold(0.0, (sum, value) => sum + value);
+    final order = Order(
+      id: id,
+      ref: 'CMD-${DateTime.now().year}-${_db.orderCounter}',
+      bookingIds: bookingIds,
+      total: total,
+      placedAt: DateTime.now(),
+      paymentMethod: paymentMethod,
+    );
+    _db.orders.add(order);
+    clearCart();
+    return order;
+  }
 }

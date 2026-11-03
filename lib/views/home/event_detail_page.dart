@@ -8,6 +8,7 @@ import '../../models/models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/star_rating.dart';
+import '../reservation/cart_page.dart';
 import '../user/my_reviews_page.dart' show ReviewTile, MyReviewsPage;
 
 class EventDetailPage extends StatelessWidget {
@@ -290,6 +291,27 @@ class EventDetailPage extends StatelessWidget {
       bottomNavigationBar: _BookBar(
         event: live,
         enabled: bookable,
+        onAddToCart: () {
+          final tier = live.seatTiers.isNotEmpty
+              ? live.seatTiers.first
+              : SeatTier(
+                  label: 'Plein tarif',
+                  price: live.bestPrice,
+                  remaining: live.remaining,
+                );
+          state.reservations.addToCart(live, tier);
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text('« ${live.title} » ajouté au panier.'),
+                action: SnackBarAction(
+                  label: 'Voir',
+                  onPressed: () => Nav.push(context, const CartPage()),
+                ),
+              ),
+            );
+        },
         onBook: () async {
           final booking = await Nav.toPayment(context, live);
           if (booking != null && context.mounted) {
@@ -369,7 +391,11 @@ class _DetailAppBar extends StatelessWidget {
               left: 16,
               right: 16,
               bottom: 16,
-              child: Row(
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                runSpacing: 4,
                 children: [
                   const Tag(
                     label: 'Billetterie officielle',
@@ -378,7 +404,6 @@ class _DetailAppBar extends StatelessWidget {
                     solid: true,
                     foreground: AppColors.primary,
                   ),
-                  const Spacer(),
                   Tag(
                     label: '${event.sold} / ${event.capacity} vendus',
                     icon: Icons.groups_rounded,
@@ -452,13 +477,17 @@ class _InfoTile extends StatelessWidget {
             children: [
               Icon(icon, size: 15, color: AppColors.primary),
               const SizedBox(width: 6),
-              Text(
-                overline.toUpperCase(),
-                style: const TextStyle(
-                  fontSize: 9,
-                  letterSpacing: 0.7,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.inkFaint,
+              Flexible(
+                child: Text(
+                  overline.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 9,
+                    letterSpacing: 0.7,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.inkFaint,
+                  ),
                 ),
               ),
             ],
@@ -554,11 +583,13 @@ class _BookBar extends StatelessWidget {
     required this.event,
     required this.enabled,
     required this.onBook,
+    required this.onAddToCart,
   });
 
   final AppEvent event;
   final bool enabled;
   final VoidCallback onBook;
+  final VoidCallback onAddToCart;
 
   @override
   Widget build(BuildContext context) {
@@ -593,6 +624,18 @@ class _BookBar extends StatelessWidget {
                 ],
               ),
               const SizedBox(width: 14),
+              if (enabled)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: GhostButton(
+                    key: const ValueKey('add-to-cart'),
+                    label: 'Panier',
+                    icon: Icons.shopping_bag_outlined,
+                    expand: false,
+                    compact: true,
+                    onPressed: onAddToCart,
+                  ),
+                ),
               Expanded(
                 child: enabled
                     ? PrimaryButton(

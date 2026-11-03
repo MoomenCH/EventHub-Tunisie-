@@ -1,5 +1,6 @@
 import 'package:eventhub_tunisie/main.dart';
 import 'package:eventhub_tunisie/providers/app_providers.dart';
+import 'package:eventhub_tunisie/widgets/event_card.dart' show EventCard;
 import 'package:eventhub_tunisie/views/organizer/organizer_pages.dart'
     show CreateEventPage;
 import 'package:flutter/material.dart';
@@ -229,5 +230,39 @@ void main() {
 
     expect(find.text('Géolocaliser sur la carte'), findsNothing);
     expect(find.textContaining('Lat '), findsOneWidget);
+  });
+
+  testWidgets('the cart checks out several events in one order', (
+    tester,
+  ) async {
+    final state = await bootApp(tester);
+    await tapAt(tester, find.text("Continuer en tant qu'invité"));
+
+    await tapAt(tester, find.byType(EventCard).first);
+    await tapAt(tester, find.byKey(const ValueKey('add-to-cart')));
+    expect(find.textContaining('ajouté au panier'), findsOneWidget);
+
+    await tapAt(tester, find.widgetWithText(TextButton, 'Voir'));
+
+    expect(find.text('Mon Panier'), findsOneWidget);
+    expect(find.byKey(const ValueKey('cart-checkout')), findsOneWidget);
+
+    await tapAt(tester, find.byKey(const ValueKey('cart-checkout')));
+    expect(find.text('Paiement groupé'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, '•••• •••• •••• ••••'),
+      '4111 1111 1111 1111',
+    );
+    await tester.enterText(find.widgetWithText(TextFormField, 'MM/AA'), '1230');
+    await tester.enterText(find.widgetWithText(TextFormField, '•••'), '123');
+    await tester.pumpAndSettle();
+
+    await tapAt(tester, find.byKey(const ValueKey('cart-checkout')));
+
+    expect(state.reservations.orders, hasLength(1));
+    expect(find.text('Commande confirmée'), findsOneWidget);
+    expect(find.textContaining('CMD-'), findsWidgets);
+    expect(state.reservations.cart, isEmpty);
   });
 }
