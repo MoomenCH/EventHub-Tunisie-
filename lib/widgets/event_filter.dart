@@ -207,6 +207,124 @@ class SearchField extends StatelessWidget {
   }
 }
 
+/// Date window and geographic zone, side by side, above the feed.
+///
+/// The feed and the map share the same zone keys, so a zone chosen here
+/// selects the same centre-plus-radius rule on the map.
+class QuickFilters extends StatelessWidget {
+  const QuickFilters({
+    super.key,
+    required this.window,
+    required this.zone,
+    required this.onWindow,
+    required this.onZone,
+  });
+
+  final DateWindow window;
+  final String zone;
+  final ValueChanged<DateWindow> onWindow;
+  final ValueChanged<String> onZone;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 40,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            for (final option in DateWindow.values)
+              _FilterChip(
+                key: ValueKey('date-filter-${option.name}'),
+                icon: Icons.event_rounded,
+                label: option.label,
+                selected: option == window,
+                onTap: () => onWindow(option),
+              ),
+            const _ChipSeparator(),
+            for (final area in kZones)
+              _FilterChip(
+                key: ValueKey('zone-filter-${area.key}'),
+                icon: Icons.public_rounded,
+                label: area.label,
+                selected: area.key == zone,
+                onTap: () => onZone(area.key),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 170),
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 13),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primaryDark : AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          border: Border.all(
+            color: selected ? AppColors.primaryDark : AppColors.hairline,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 14,
+              color: selected ? Colors.white : AppColors.inkSoft,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: selected ? Colors.white : AppColors.ink,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChipSeparator extends StatelessWidget {
+  const _ChipSeparator();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 1,
+      height: 18,
+      margin: const EdgeInsets.symmetric(horizontal: 10),
+      color: AppColors.hairline,
+    );
+  }
+}
+
 /// Availability window + sorting controls of the feed.
 class EventFilterBar extends StatelessWidget {
   const EventFilterBar({

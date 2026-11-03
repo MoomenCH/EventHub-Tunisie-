@@ -161,6 +161,32 @@ void main() {
     expect(find.textContaining('Pincez pour zoomer'), findsOneWidget);
   });
 
+  testWidgets('the quick filters narrow the feed by zone and date', (
+    tester,
+  ) async {
+    await bootApp(tester);
+    await tapAt(tester, find.text("Continuer en tant qu'invité"));
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Rechercher un événement...'),
+      'Derby',
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Derby de Tunis'), findsWidgets);
+
+    await tapAt(tester, find.byKey(const ValueKey('zone-filter-sahel')));
+    expect(find.textContaining('Derby de Tunis'), findsNothing);
+
+    await tapAt(tester, find.byKey(const ValueKey('zone-filter-grand-tunis')));
+    expect(find.textContaining('Derby de Tunis'), findsWidgets);
+
+    await tapAt(tester, find.text('Aujourd’hui'));
+    expect(find.textContaining('Derby de Tunis'), findsNothing);
+
+    await tapAt(tester, find.text('Toutes les dates'));
+    expect(find.textContaining('Derby de Tunis'), findsWidgets);
+  });
+
   testWidgets('the creation form pins the venue with the map picker', (
     tester,
   ) async {

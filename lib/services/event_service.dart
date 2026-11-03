@@ -13,6 +13,35 @@ enum SortLabel {
   };
 }
 
+/// Availability windows offered as quick filters above the feed.
+enum DateWindow {
+  today('Aujourd’hui'),
+  week('Cette semaine'),
+  month('Ce mois-ci'),
+  all('Toutes les dates');
+
+  const DateWindow(this.label);
+
+  final String label;
+
+  bool contains(DateTime date, {DateTime? now}) {
+    if (this == DateWindow.all) return true;
+    final reference = now ?? DateTime.now();
+    final startOfDay = DateTime(reference.year, reference.month, reference.day);
+    final end = switch (this) {
+      DateWindow.today => startOfDay.add(const Duration(days: 1)),
+      DateWindow.week => startOfDay.add(const Duration(days: 7)),
+      DateWindow.month => DateTime(
+        reference.month == 12 ? reference.year + 1 : reference.year,
+        reference.month == 12 ? 1 : reference.month + 1,
+        1,
+      ),
+      DateWindow.all => DateTime(9999),
+    };
+    return !date.isBefore(startOfDay) && date.isBefore(end);
+  }
+}
+
 /// Catalogue rules: queries, sorting, favourites and the organiser's rights
 /// over their own events.
 class EventService {
@@ -49,19 +78,25 @@ class EventService {
     ].take(limit).toList();
   }
 
-  /// Feed content: category + search + sort, with the selected city boosted
-  /// to the top instead of hiding the rest of the country.
+  /// Feed content: category + zone + date window + search + sort, with the
+  /// selected city boosted to the top instead of hiding the rest of the
+  /// country.
   List<AppEvent> feed({
     required String city,
     required String category,
     required String query,
     required SortLabel sort,
+    String zone = 'toutes',
+    DateWindow window = DateWindow.all,
   }) {
     final q = query.trim().toLowerCase();
+    final region = zoneByKey(zone);
     final matches = _db.events.where((e) {
       if (!e.isOnSale) return false;
       if (e.effectiveStatus == EventStatus.past) return false;
       if (category != 'tous' && e.categoryKey != category) return false;
+      if (zone != 'toutes' && !region.contains(e.location)) return false;
+      if (!window.contains(e.startsAt)) return false;
       if (q.isEmpty) return true;
       return e.title.toLowerCase().contains(q) ||
           e.tagline.toLowerCase().contains(q) ||

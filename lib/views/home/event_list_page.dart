@@ -29,7 +29,7 @@ class _EventsFeedScreenState extends State<EventListPage> {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final events = _showPast
-        ? state.events.pastEvents
+        ? state.map.inZone(state.events.pastEvents, state.events.zone)
         : state.events.visibleEvents;
 
     return Scaffold(
@@ -47,6 +47,15 @@ class _EventsFeedScreenState extends State<EventListPage> {
               setState(() => _showPast = false);
               state.events.setCategory(key);
             },
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: QuickFilters(
+              window: state.events.window,
+              zone: state.events.zone,
+              onWindow: state.events.setWindow,
+              onZone: state.events.setZone,
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),

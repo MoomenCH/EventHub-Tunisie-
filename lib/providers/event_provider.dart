@@ -15,11 +15,15 @@ class EventProvider extends ChangeNotifier {
 
   String _city = 'Tunis';
   String _category = 'tous';
+  String _zone = 'toutes';
+  DateWindow _window = DateWindow.all;
   String _query = '';
   SortLabel _sort = SortLabel.byDate;
 
   String get city => _city;
   String get category => _category;
+  String get zone => _zone;
+  DateWindow get window => _window;
   String get query => _query;
   SortLabel get sort => _sort;
 
@@ -32,6 +36,8 @@ class EventProvider extends ChangeNotifier {
     category: _category,
     query: _query,
     sort: _sort,
+    zone: _zone,
+    window: _window,
   );
 
   AppEvent? eventById(String id) => _service.byId(id);
@@ -63,6 +69,18 @@ class EventProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setZone(String value) {
+    if (_zone == value) return;
+    _zone = value;
+    notifyListeners();
+  }
+
+  void setWindow(DateWindow value) {
+    if (_window == value) return;
+    _window = value;
+    notifyListeners();
+  }
+
   void setSort(SortLabel value) {
     if (_sort == value) return;
     _sort = value;
@@ -71,6 +89,8 @@ class EventProvider extends ChangeNotifier {
 
   void resetFilters() {
     _category = 'tous';
+    _zone = 'toutes';
+    _window = DateWindow.all;
     _query = '';
     _sort = SortLabel.byDate;
     notifyListeners();

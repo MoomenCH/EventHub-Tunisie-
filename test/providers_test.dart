@@ -440,6 +440,65 @@ void main() {
     });
   });
 
+  group('Feed filters', () {
+    test('the date window keeps only events inside the availability range', () {
+      final now = DateTime(2026, 11, 3, 9);
+      final inTwoHours = DateTime(2026, 11, 3, 11);
+      final inFiveDays = DateTime(2026, 11, 8);
+      final inThreeWeeks = DateTime(2026, 11, 23);
+
+      expect(DateWindow.today.contains(inTwoHours, now: now), isTrue);
+      expect(DateWindow.today.contains(inFiveDays, now: now), isFalse);
+      expect(DateWindow.week.contains(inFiveDays, now: now), isTrue);
+      expect(DateWindow.week.contains(inThreeWeeks, now: now), isFalse);
+      expect(DateWindow.month.contains(inThreeWeeks, now: now), isTrue);
+      expect(DateWindow.all.contains(inThreeWeeks, now: now), isTrue);
+      expect(
+        DateWindow.month.contains(DateTime(2026, 12, 2), now: now),
+        isFalse,
+      );
+    });
+
+    test('the feed narrows to the chosen zone', () {
+      final state = AppProviders();
+      final countryWide = state.events.visibleEvents.length;
+
+      state.events.setZone('grand-tunis');
+      final narrowed = state.events.visibleEvents;
+
+      expect(narrowed.length, lessThan(countryWide));
+      expect(narrowed, isNotEmpty);
+      final zone = zoneByKey('grand-tunis');
+      for (final event in narrowed) {
+        expect(zone.contains(event.location), isTrue);
+      }
+    });
+
+    test('resetting the filters clears zone and date window', () {
+      final state = AppProviders();
+      state.events.setZone('sahel');
+      state.events.setWindow(DateWindow.today);
+
+      state.events.resetFilters();
+
+      expect(state.events.zone, 'toutes');
+      expect(state.events.window, DateWindow.all);
+    });
+
+    test('narrowing the date window removes events held for later', () {
+      final state = AppProviders();
+      final allDates = state.events.visibleEvents.length;
+
+      state.events.setWindow(DateWindow.today);
+      final todayOnly = state.events.visibleEvents;
+
+      expect(todayOnly.length, lessThanOrEqualTo(allDates));
+      for (final event in todayOnly) {
+        expect(DateWindow.today.contains(event.startsAt), isTrue);
+      }
+    });
+  });
+
   group('PaymentService', () {
     const payment = PaymentService();
 
