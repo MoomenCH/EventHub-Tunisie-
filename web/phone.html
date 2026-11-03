@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EventHub Tunisie — aperçu mobile</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 28px 16px;
+      background: radial-gradient(circle at 30% 0%, #2b2145 0%, #14101f 60%);
+      color: #e8e4f6;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      letter-spacing: .02em;
+    }
+    .bar strong { font-weight: 700; }
+    .bar a { color: #b39dff; text-decoration: none; }
+    .bar a:hover { text-decoration: underline; }
+    .device {
+      position: relative;
+      width: 390px;
+      height: 844px;
+      max-height: calc(100vh - 130px);
+      padding: 12px;
+      border-radius: 46px;
+      background: #0b0813;
+      border: 1px solid #3a2f5c;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .04);
+    }
+    .device::before {
+      content: "";
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 104px;
+      height: 22px;
+      border-radius: 12px;
+      background: #0b0813;
+      z-index: 2;
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      border-radius: 34px;
+      background: #f4f1fa;
+      display: block;
+    }
+    .hint { font-size: 11.5px; color: #8f87ad; text-align: center; max-width: 420px; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <strong>EventHub Tunisie</strong>
+    <span>· aperçu 390 × 844</span>
+    <span>·</span>
+    <a href="./">ouvrir en pleine fenêtre</a>
+  </div>
+  <div class="device">
+    <iframe src="./index.html" title="EventHub Tunisie sur mobile"></iframe>
+  </div>
+  <p class="hint">
+    Même application, même panier et même espace d'administration : la mise en page
+    s'adapte à la largeur réelle. Sur un vrai téléphone, ouvrir
+    <strong>http://192.168.1.18:8765/</strong> depuis le même réseau Wi-Fi.
+  </p>
+</body>
+</html>

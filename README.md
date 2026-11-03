@@ -128,7 +128,20 @@ flutter build apk --release    # nécessite un Android SDK (ANDROID_HOME)
 
 La démo rendue sur ce poste est le bundle web (`build/web`, compilé sans erreur) ; l'APK n'a pas
 pu être produit ici faute de SDK Android installé. Un serveur local suffit pour retrouver
-l'application : `python -m http.server 8901 --directory build/web`.
+l'application :
+
+```bash
+python -m http.server 8765 --bind 0.0.0.0 --directory build/web
+```
+
+| Lien | URL | Ce qu'il affiche |
+| --- | --- | --- |
+| Web | `http://127.0.0.1:8765/` | fenêtre pleine, rail de navigation et grille dès 1024 px |
+| Mobile (cadre) | `http://127.0.0.1:8765/phone.html` | l'app dans un cadre 390 × 844, barre de navigation en bas |
+| Téléphone réel | `http://192.168.1.18:8765/` (même Wi-Fi) | version installable en PWA (« Ajouter à l'écran d'accueil ») |
+
+`--bind 0.0.0.0` expose le serveur statique sur le réseau local le temps de la démo : aucune
+donnée sensible, tout est en mémoire, mais n'utilisez pas ce drapeau sur un réseau partagé.
 
 ## Choix et limites
 
