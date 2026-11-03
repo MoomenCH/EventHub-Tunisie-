@@ -1,0 +1,115 @@
+import 'package:eventhub_tunisie/data/app_state.dart';
+import 'package:eventhub_tunisie/main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  Future<AppState> bootApp(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final state = AppState();
+    await tester.pumpWidget(EventHubApp(state: state));
+    await tester.pumpAndSettle();
+    return state;
+  }
+
+  Future<void> tapAt(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('onboarding offers the three entry points', (tester) async {
+    await bootApp(tester);
+
+    expect(
+      find.text(
+        'Découvrez les événements culturels et sportifs près de chez vous',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Se connecter'), findsOneWidget);
+    expect(find.text('Créer un compte'), findsOneWidget);
+    expect(find.text("Continuer en tant qu'invité"), findsOneWidget);
+  });
+
+  testWidgets('logging in lands on the events feed', (tester) async {
+    final state = await bootApp(tester);
+
+    await tapAt(tester, find.text('Se connecter'));
+    expect(find.textContaining('Ravi de vous revoir !'), findsOneWidget);
+
+    await tapAt(tester, find.widgetWithText(InkWell, 'Se connecter'));
+
+    expect(state.isSignedIn, isTrue);
+    expect(state.user?.fullName, 'Yassine Ben Salem');
+    expect(find.byIcon(Icons.home_rounded), findsWidgets);
+    expect(find.text('Rechercher un événement...'), findsOneWidget);
+  });
+
+  testWidgets('guest mode reaches the feed without an account', (tester) async {
+    final state = await bootApp(tester);
+
+    await tapAt(tester, find.text("Continuer en tant qu'invité"));
+
+    expect(state.isSignedIn, isTrue);
+    expect(state.user?.fullName, 'Visiteur');
+    expect(find.text('Accueil'), findsOneWidget);
+    expect(find.text('Réservations'), findsOneWidget);
+  });
+
+  testWidgets('registering as organiser exposes the organiser workspace', (tester) async {
+    final state = await bootApp(tester);
+
+    await tapAt(tester, find.text('Créer un compte'));
+    await tapAt(tester, find.text('Organisateur'));
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Ex: Yassine Ben Salem'),
+      'Amel Trabelsi',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'nom@exemple.tn'),
+      'amel@eventhub.tn',
+    );
+    final passwords = find.widgetWithText(TextFormField, '••••••••');
+    await tester.enterText(passwords.first, 'eventhub2026');
+    await tester.enterText(passwords.last, 'eventhub2026');
+
+    await tapAt(tester, find.textContaining("J'accepte les"));
+    await tapAt(tester, find.text("S'inscrire"));
+
+    expect(state.isOrganizer, isTrue);
+    expect(find.text('APERÇU ORGANISATEUR'), findsOneWidget);
+    expect(find.text('Recettes nettes'), findsOneWidget);
+    expect(find.byIcon(Icons.add_circle_outline_rounded), findsOneWidget);
+  });
+
+  testWidgets('the category filter narrows the feed to sport', (tester) async {
+    await bootApp(tester);
+    await tapAt(tester, find.text("Continuer en tant qu'invité"));
+
+    await tapAt(tester, find.byKey(const ValueKey('category-filter-sportif')));
+
+    expect(find.textContaining('Derby de Tunis'), findsWidgets);
+    expect(find.textContaining('Caligula'), findsNothing);
+  });
+
+  testWidgets('searching for a venue filters the list', (tester) async {
+    await bootApp(tester);
+    await tapAt(tester, find.text("Continuer en tant qu'invité"));
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Rechercher un événement...'),
+      'Amphithéâtre',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Carthage'), findsWidgets);
+    expect(find.textContaining('Derby de Tunis'), findsNothing);
+  });
+}
