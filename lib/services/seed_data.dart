@@ -319,6 +319,29 @@ final kSeedEvents = <AppEvent>[
     highlights: ['12 / 24 / 42 km', 'Ravitaillement bio', 'Chronométrage puce'],
     seatTiers: [SeatTier(label: '42 km', price: 35, remaining: 0)],
   ),
+  AppEvent(
+    id: 'ev-spectacle-souk',
+    title: 'Spectacle équestre du Souk El Had',
+    tagline: 'Attente de validation',
+    categoryKey: 'divertissement',
+    city: 'El Kef',
+    venue: 'Manège du Souk El Had',
+    address: 'Manège du Souk El Had, Le Kef',
+    startsAt: _at(21, 18, 0),
+    timeLabel: '18:00',
+    price: 15,
+    capacity: 220,
+    sold: 0,
+    rating: 0,
+    reviewCount: 0,
+    description:
+        'Fantasia commentée et tableau équestre nocturne par la compagnie '
+        'El Barqa. Soixante cavaliers, vingt chevaux et un final aux '
+        'flambeaux dans l\'arène couverte du manège.',
+    highlights: ['60 cavaliers', 'Final aux flambeaux', 'Gradins couverts'],
+    seatTiers: [SeatTier(label: 'Gradin', price: 15, remaining: 220)],
+    status: EventStatus.draft,
+  ),
 ];
 
 final kSeedBookings = <Booking>[
@@ -651,4 +674,39 @@ const kTicketTypes = <String>[
   'Étudiant',
   'Enfant (-12 ans)',
   'PMR',
+];
+
+final kSeedReports = <EventReport>[
+  EventReport(
+    id: 'rp-101',
+    eventId: 'ev-derby',
+    author: 'Amine T.',
+    reason: 'Adresse du lieu inexacte',
+    message:
+        'Le guichet indiqué est fermé le soir du match, l\'entrée se fait '
+        'par la porte nord du stade.',
+    status: ReportStatus.pending,
+    sentAt: _at(-2, 18, 30),
+  ),
+  EventReport(
+    id: 'rp-102',
+    eventId: 'ev-carthage',
+    author: 'Salma B.',
+    reason: 'Horaires incorrects',
+    message:
+        'La page annonce 20h00 mais la confirmation du billet indique 21h30.',
+    status: ReportStatus.pending,
+    sentAt: _at(-1, 9, 5),
+  ),
+  EventReport(
+    id: 'rp-103',
+    eventId: 'ev-malouf',
+    author: 'Nour H.',
+    reason: 'Description trompeuse',
+    message:
+        'Le concert est annoncé assis alors que la salle est debout. Merci '
+        'de corriger la fiche.',
+    status: ReportStatus.resolved,
+    sentAt: _at(-9, 14, 0),
+  ),
 ];

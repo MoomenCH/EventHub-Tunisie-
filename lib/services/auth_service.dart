@@ -131,4 +131,9 @@ final _kDemoDirectory = <String, UserAccount>{
     email: 'organisateur@eventhub.tn',
     role: UserRole.organizer,
   ),
+  'admin@eventhub.tn': const UserAccount(
+    fullName: 'Sonia Trabelsi',
+    email: 'admin@eventhub.tn',
+    role: UserRole.admin,
+  ),
 };

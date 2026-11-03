@@ -9,12 +9,14 @@ class DemoDatabase {
     : events = List<AppEvent>.from(kSeedEvents),
       bookings = List<Booking>.from(kSeedBookings),
       reviews = List<Review>.from(kSeedReviews),
+      reports = List<EventReport>.from(kSeedReports),
       managedEventIds = kOrganizerEventIds.toSet(),
       favourites = <String>{'ev-malouf'};
 
   final List<AppEvent> events;
   final List<Booking> bookings;
   final List<Review> reviews;
+  final List<EventReport> reports;
   final List<CartLine> cart = <CartLine>[];
   final List<Order> orders = <Order>[];
   final Set<String> managedEventIds;
@@ -22,6 +24,7 @@ class DemoDatabase {
 
   int bookingCounter = 1000;
   int orderCounter = 500;
+  int reportCounter = 100;
   int reviewCounter = 0;
 
   final Map<String, double> ratingOverrides = <String, double>{};

@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../services/services.dart';
 import './auth_provider.dart';
 import './event_provider.dart';
+import './report_provider.dart';
 import './reservation_provider.dart';
 import './review_provider.dart';
 
@@ -15,12 +16,14 @@ class AppProviders extends ChangeNotifier {
     events = EventProvider(EventService(db), auth: auth);
     reservations = ReservationProvider(BookingService(db, events.service));
     reviews = ReviewProvider(ReviewService(db, events.service), auth: auth);
+    reports = ReportProvider(ReportService(db), auth: auth);
 
     for (final provider in <ChangeNotifier>[
       auth,
       events,
       reservations,
       reviews,
+      reports,
     ]) {
       provider.addListener(notifyListeners);
     }
@@ -30,6 +33,7 @@ class AppProviders extends ChangeNotifier {
   late final EventProvider events;
   late final ReservationProvider reservations;
   late final ReviewProvider reviews;
+  late final ReportProvider reports;
 
   /// Stateless helpers, exposed here so screens reach them the same way.
   final PaymentService payment = const PaymentService();
@@ -41,6 +45,7 @@ class AppProviders extends ChangeNotifier {
     events.dispose();
     reservations.dispose();
     reviews.dispose();
+    reports.dispose();
     super.dispose();
   }
 }

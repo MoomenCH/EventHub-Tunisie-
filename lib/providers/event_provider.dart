@@ -154,6 +154,22 @@ class EventProvider extends ChangeNotifier {
     return changed;
   }
 
+  // ---------------------------------------------------------------- admin
+
+  List<AppEvent> get eventsAwaitingValidation => _service.awaitingValidation;
+
+  bool validateEvent(String eventId) {
+    final changed = _service.validate(eventId, auth.user);
+    if (changed) notifyListeners();
+    return changed;
+  }
+
+  bool rejectEvent(String eventId) {
+    final changed = _service.rejectEvent(eventId, auth.user);
+    if (changed) notifyListeners();
+    return changed;
+  }
+
   double ratingOf(AppEvent event) => _service.ratingOf(event);
 
   int reviewCountOf(AppEvent event) => _service.reviewCountOf(event);

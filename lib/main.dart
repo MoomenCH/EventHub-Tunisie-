@@ -9,6 +9,7 @@ import './views/organizer/organizer_pages.dart';
 import './views/reservation/booking_page.dart';
 import './views/home/event_detail_page.dart';
 import './views/user/my_reviews_page.dart';
+import './views/user/admin_page.dart';
 import './theme/app_theme.dart';
 
 void main() {
@@ -86,5 +87,9 @@ class Nav {
 
   static Future<void> toManageEvent(BuildContext context, AppEvent event) {
     return push<void>(context, ManageEventPage(event: event));
+  }
+
+  static Future<void> toAdmin(BuildContext context) {
+    return push<void>(context, const AdminPage());
   }
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-enum UserRole { attendee, organizer }
+enum UserRole { attendee, organizer, admin }
 
 class UserAccount {
   const UserAccount({

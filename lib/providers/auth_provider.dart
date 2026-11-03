@@ -13,6 +13,7 @@ class AuthProvider extends ChangeNotifier {
   bool get isSignedIn => _service.isSignedIn;
   bool get isGuest => _service.isGuest;
   bool get isOrganizer => _service.session?.role == UserRole.organizer;
+  bool get isAdmin => _service.session?.role == UserRole.admin;
   String get displayName =>
       _service.session?.fullName ??
       (_service.isGuest ? 'Invité' : 'Nouveau membre');

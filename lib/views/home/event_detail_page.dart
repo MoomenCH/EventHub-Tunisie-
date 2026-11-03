@@ -7,6 +7,7 @@ import '../../main.dart';
 import '../../models/models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/report_sheet.dart';
 import '../../widgets/star_rating.dart';
 import '../reservation/cart_page.dart';
 import '../user/my_reviews_page.dart' show ReviewTile, MyReviewsPage;
@@ -200,6 +201,20 @@ class EventDetailPage extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const ValueKey('report-event'),
+                    onPressed: () => ReportSheet.show(context, live),
+                    icon: const Icon(Icons.flag_outlined, size: 15),
+                    label: const Text('Signaler une erreur sur cet événement'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.inkFaint,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      visualDensity: VisualDensity.compact,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 20),

@@ -209,6 +209,33 @@ class EventService {
     return true;
   }
 
+  // --------------------------------------------------------------- admin
+
+  /// Events waiting for the platform moderation: invisible to attendees
+  /// until an admin validates them.
+  List<AppEvent> get awaitingValidation =>
+      _db.events.where((e) => e.status == EventStatus.draft).toList()
+        ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+
+  /// The second half of the role model: an organiser submits, an admin
+  /// approves. Nobody validates their own event.
+  bool validate(String eventId, UserAccount? user) {
+    if (user == null || user.role != UserRole.admin) return false;
+    final event = _db.eventById(eventId);
+    if (event == null || event.status != EventStatus.draft) return false;
+    _db.replaceEvent(event.copyWith(status: EventStatus.open));
+    return true;
+  }
+
+  bool rejectEvent(String eventId, UserAccount? user) {
+    if (user == null || user.role != UserRole.admin) return false;
+    final event = _db.eventById(eventId);
+    if (event == null || event.status != EventStatus.draft) return false;
+    _db.events.remove(event);
+    _db.managedEventIds.remove(eventId);
+    return true;
+  }
+
   // ------------------------------------------------------------- seats
 
   void takeSeats(String eventId, int seats) {
