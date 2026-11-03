@@ -5,7 +5,8 @@ import '../../main.dart';
 import '../../models/models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
-import '../shell/main_shell.dart' show PageHeader, ShellScope, goTab;
+import '../shell/main_shell.dart' show ShellScope, goTab;
+import '../../widgets/page_header.dart';
 
 class MyEventsPage extends StatefulWidget {
   const MyEventsPage({super.key});

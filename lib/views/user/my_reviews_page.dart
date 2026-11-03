@@ -5,7 +5,7 @@ import '../../services/seed_data.dart';
 import '../../models/models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
-import '../shell/main_shell.dart' show PageHeader;
+import '../../widgets/page_header.dart';
 
 class MyReviewsPage extends StatelessWidget {
   const MyReviewsPage({super.key});

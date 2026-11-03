@@ -10,7 +10,8 @@ import '../../main.dart';
 import '../../models/models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
-import '../shell/main_shell.dart' show PageHeader, goTab;
+import '../shell/main_shell.dart' show goTab;
+import '../../widgets/page_header.dart';
 
 /// Flat booking service fee, as shown on the "Détail du paiement" mockup.
 const double kServiceFee = 10;
