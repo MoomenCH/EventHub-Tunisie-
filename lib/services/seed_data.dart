@@ -57,9 +57,13 @@ const _expoDesc =
     'tapisserie de Gabès, poterie de Sejnane, cuivre de Kairouan et '
     'créateurs contemporains. Entrée libre, démonstrations en continu.';
 
+/// Account that manages the four seed events of the demo organiser.
+const _demoOrganizer = 'organisateur@eventhub.tn';
+
 final kSeedEvents = <AppEvent>[
   AppEvent(
     id: 'ev-carthage',
+    organizerId: _demoOrganizer,
     title: 'Festival International de Carthage - Soirée Symphonique',
     tagline: 'Concert Symphonique Méditerranéen',
     categoryKey: 'culturel',
@@ -148,6 +152,7 @@ final kSeedEvents = <AppEvent>[
   ),
   AppEvent(
     id: 'ev-beach',
+    organizerId: _demoOrganizer,
     title: "Tournoi d'Été de Beach Soccer - Marsa Classic",
     tagline: '12 équipes · 3 jours de matches',
     categoryKey: 'sportif',
@@ -176,6 +181,7 @@ final kSeedEvents = <AppEvent>[
   ),
   AppEvent(
     id: 'ev-malouf',
+    organizerId: _demoOrganizer,
     title: 'Concert de Musique Andalousoue & Malouf',
     tagline: 'Ensemble El Felleja',
     categoryKey: 'traditionnel',
@@ -232,6 +238,7 @@ final kSeedEvents = <AppEvent>[
   ),
   AppEvent(
     id: 'ev-gala',
+    organizerId: _demoOrganizer,
     title: "Gala Caritatif de l'Espoir",
     tagline: 'Dîner solidaire au profit des écoles du Kef',
     categoryKey: 'divertissement',
@@ -659,14 +666,6 @@ final kSeedReviews = <Review>[
     themes: ['Rapport qualité-prix'],
     helpful: 6,
   ),
-];
-
-/// Events the signed-in account manages as organiser.
-const kOrganizerEventIds = <String>[
-  'ev-carthage',
-  'ev-beach',
-  'ev-malouf',
-  'ev-gala',
 ];
 
 const kReviewThemes = <String>[

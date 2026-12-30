@@ -13,6 +13,15 @@ AppProviders memberState() {
   return state;
 }
 
+AppProviders organizerState() {
+  final state = AppProviders();
+  state.auth.signIn(
+    email: 'organisateur@eventhub.tn',
+    password: AuthService.demoPassword,
+  );
+  return state;
+}
+
 /// Creates a second member and opens their session.
 void registerAmel(AppProviders state) => state.auth.register(
   fullName: 'Amel Trabelsi',
@@ -330,7 +339,10 @@ void main() {
         attendeeName: 'Test',
       );
 
-      state.auth.switchRole(UserRole.organizer);
+      state.auth.signIn(
+        email: AuthService.demoEmail,
+        password: AuthService.demoPassword,
+      );
       state.events.updateEvent(stale.copyWith(price: 15, capacity: 30));
 
       final event = state.events.eventById(draft.id)!;
@@ -513,7 +525,7 @@ void main() {
     });
 
     test('publishing an event adds it to the organiser portfolio', () {
-      final state = AppProviders();
+      final state = organizerState();
       final before = state.events.organizerEvents.length;
 
       final created = state.events.publishEvent(
@@ -534,7 +546,7 @@ void main() {
     });
 
     test('organiser totals stay in sync with the catalogue', () {
-      final state = AppProviders();
+      final state = organizerState();
       final events = state.events.organizerEvents;
 
       expect(
@@ -588,7 +600,7 @@ void main() {
     });
 
     test('a published-but-pending event stays out of the attendee feed', () {
-      final state = AppProviders();
+      final state = organizerState();
 
       final pending = state.events.publishEvent(
         title: 'Salon du Livre de Sfax',
@@ -811,12 +823,23 @@ void main() {
 
     test('an organiser only modifies events they own', () {
       final state = AppProviders();
-      state.auth.signIn(email: AuthService.demoEmail, password: 'eventhub2026');
-      state.auth.switchRole(UserRole.organizer);
+      state.auth.signIn(
+        email: 'organisateur@eventhub.tn',
+        password: 'eventhub2026',
+      );
 
       expect(state.events.canManage('ev-carthage'), isTrue);
       expect(state.events.canManage('ev-derby'), isFalse);
-      expect(state.events.organizerEvents, isNotEmpty);
+      expect(state.events.organizerEvents, hasLength(4));
+
+      // Another organiser starts from scratch and cannot touch them.
+      state.auth.signIn(email: AuthService.demoEmail, password: 'eventhub2026');
+      state.auth.switchRole(UserRole.organizer);
+      expect(state.events.organizerEvents, isEmpty);
+      expect(state.events.organizerTicketsSold, 0);
+      expect(state.events.canManage('ev-carthage'), isFalse);
+      expect(state.events.archiveEvent('ev-carthage'), isFalse);
+      expect(state.events.eventById('ev-carthage'), isNotNull);
     });
   });
 

@@ -142,25 +142,28 @@ class EventService {
 
   // ------------------------------------------------------------- organiser
 
-  List<AppEvent> get managedEvents =>
-      _db.events.where((e) => _db.managedEventIds.contains(e.id)).toList()
-        ..sort((a, b) => b.startsAt.compareTo(a.startsAt));
-
-  bool manages(String eventId) => _db.managedEventIds.contains(eventId);
+  List<AppEvent> managedBy(String owner) => owner.isEmpty
+      ? const []
+      : (_db.events.where((e) => e.organizerId == owner).toList()
+          ..sort((a, b) => b.startsAt.compareTo(a.startsAt)));
 
   /// Security rule from the brief: only the owning organiser may edit or
   /// archive an event, and an attendee may not touch one at all.
   bool canModify(String eventId, UserAccount? user) =>
       user != null &&
       user.role == UserRole.organizer &&
-      _db.managedEventIds.contains(eventId);
+      user.email.isNotEmpty &&
+      _db.eventById(eventId)?.organizerId == user.email;
 
-  int get ticketsSold => managedEvents.fold(0, (sum, e) => sum + e.sold);
+  int ticketsSoldBy(String owner) =>
+      managedBy(owner).fold(0, (sum, e) => sum + e.sold);
 
-  double get revenue => managedEvents.fold(0, (sum, e) => sum + e.revenue);
+  double revenueOf(String owner) =>
+      managedBy(owner).fold(0, (sum, e) => sum + e.revenue);
 
   /// Submits an event: it stays "En attente" until an admin validates it.
   AppEvent publish({
+    required String owner,
     required String title,
     required String tagline,
     required String categoryKey,
@@ -194,10 +197,10 @@ class EventService {
       ],
       gateLabel: 'Controle billetterie EventHub',
       point: point,
+      organizerId: owner,
       status: EventStatus.draft,
     );
     _db.events.insert(0, event);
-    _db.managedEventIds.add(event.id);
     return event;
   }
 
@@ -232,7 +235,6 @@ class EventService {
   bool archive(String eventId, UserAccount? user) {
     if (!canModify(eventId, user)) return false;
     _db.events.removeWhere((e) => e.id == eventId);
-    _db.managedEventIds.remove(eventId);
     return true;
   }
 
@@ -259,7 +261,6 @@ class EventService {
     final event = _db.eventById(eventId);
     if (event == null || event.status != EventStatus.draft) return false;
     _db.events.remove(event);
-    _db.managedEventIds.remove(eventId);
     return true;
   }
 

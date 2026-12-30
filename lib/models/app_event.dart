@@ -100,6 +100,8 @@ class AppEvent {
   final List<String> highlights;
   final List<SeatTier> seatTiers;
   final EventStatus status;
+
+  /// Email of the organiser account that owns the event.
   final String organizerId;
   final bool isFeatured;
   final String gateLabel;

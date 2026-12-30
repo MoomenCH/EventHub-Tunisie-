@@ -112,11 +112,11 @@ class EventProvider extends ChangeNotifier {
 
   // ------------------------------------------------------------- organiser
 
-  List<AppEvent> get organizerEvents => _service.managedEvents;
+  List<AppEvent> get organizerEvents => _service.managedBy(auth.accountEmail);
 
-  int get organizerTicketsSold => _service.ticketsSold;
+  int get organizerTicketsSold => _service.ticketsSoldBy(auth.accountEmail);
 
-  double get organizerRevenue => _service.revenue;
+  double get organizerRevenue => _service.revenueOf(auth.accountEmail);
 
   bool canManage(String eventId) => _service.canModify(eventId, auth.user);
 
@@ -133,6 +133,7 @@ class EventProvider extends ChangeNotifier {
     GeoPoint? point,
   }) {
     final event = _service.publish(
+      owner: auth.accountEmail,
       title: title,
       tagline: tagline,
       categoryKey: categoryKey,

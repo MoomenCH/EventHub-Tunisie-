@@ -10,7 +10,6 @@ class DemoDatabase {
       bookings = List<Booking>.from(kSeedBookings),
       reviews = List<Review>.from(kSeedReviews),
       reports = List<EventReport>.from(kSeedReports),
-      managedEventIds = kOrganizerEventIds.toSet(),
       favourites = {
         for (final entry in kSeedFavourites.entries)
           entry.key: {...entry.value},
@@ -22,7 +21,6 @@ class DemoDatabase {
   final List<EventReport> reports;
   final List<CartLine> cart = <CartLine>[];
   final List<Order> orders = <Order>[];
-  final Set<String> managedEventIds;
 
   /// Favourite event ids by account email; the empty key is the guest.
   final Map<String, Set<String>> favourites;
