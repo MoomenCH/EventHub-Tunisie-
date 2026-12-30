@@ -484,7 +484,7 @@ final kSeedReviews = <Review>[
   Review(
     id: 'rv-mine-beach',
     eventId: 'ev-beach',
-    author: 'Yassine B.',
+    author: 'Yassine S.',
     rating: 4,
     body:
         'Superbe ambiance estivale au bord de l\'eau ! Les matchs étaient '
@@ -499,7 +499,7 @@ final kSeedReviews = <Review>[
   Review(
     id: 'rv-mine-malouf',
     eventId: 'ev-malouf',
-    author: 'Yassine B.',
+    author: 'Yassine S.',
     rating: 5,
     body:
         'Le rendez-vous d\'El Felleja Ezzahra à Sidi Bou Saïd est magique au '

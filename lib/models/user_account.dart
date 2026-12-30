@@ -25,6 +25,13 @@ class UserAccount {
 
   String get firstName => fullName.trim().split(RegExp(r'\s+')).first;
 
+  /// Name shown publicly on a review: "Yassine S.".
+  String get publicName {
+    final parts = fullName.trim().split(RegExp(r'\s+'));
+    if (parts.length < 2) return parts.first;
+    return '${parts.first} ${parts.last.characters.first.toUpperCase()}.';
+  }
+
   UserAccount copyWith({UserRole? role}) => UserAccount(
     fullName: fullName,
     email: email,

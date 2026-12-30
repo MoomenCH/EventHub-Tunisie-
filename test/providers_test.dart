@@ -679,6 +679,31 @@ void main() {
       expect(state.reviews.hasReviewed(event.id), isTrue);
     });
 
+    test('reviews add up in the average and carry their real author', () {
+      final state = memberState();
+      final event = state.events.eventById('ev-derby')!;
+      void review(int rating) => state.reviews.addReview(
+        eventId: event.id,
+        rating: rating,
+        body: 'Avis de test.',
+        themes: const [],
+      );
+      review(1);
+      registerAmel(state);
+      review(5);
+
+      final count = event.reviewCount;
+      expect(state.events.reviewCountOf(event), count + 2);
+      expect(
+        state.events.ratingOf(event),
+        closeTo((event.rating * count + 6) / (count + 2), 0.0001),
+      );
+      expect(
+        state.reviews.reviewsFor(event.id).map((r) => r.author),
+        containsAll(['Yassine S.', 'Amel T.']),
+      );
+    });
+
     test('each published review gets its own id', () {
       final state = memberState();
       for (final eventId in ['ev-derby', 'ev-carthage']) {

@@ -299,9 +299,11 @@ class EventService {
   int reviewCountOf(AppEvent event) =>
       _db.reviewCountOverrides[event.id] ?? event.reviewCount;
 
+  /// Adds one rating to the running average, previous new reviews included.
   void applyRatingDelta(AppEvent event, int newRating) {
-    final total = event.rating * event.reviewCount + newRating;
-    _db.ratingOverrides[event.id] = total / (event.reviewCount + 1);
-    _db.reviewCountOverrides[event.id] = event.reviewCount + 1;
+    final count = reviewCountOf(event);
+    final total = ratingOf(event) * count + newRating;
+    _db.ratingOverrides[event.id] = total / (count + 1);
+    _db.reviewCountOverrides[event.id] = count + 1;
   }
 }

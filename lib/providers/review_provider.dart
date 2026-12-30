@@ -34,7 +34,7 @@ class ReviewProvider extends ChangeNotifier {
       rating: rating,
       body: body,
       themes: themes,
-      authorName: '${auth.firstName} B.',
+      authorName: auth.user?.publicName ?? auth.displayName,
       owner: auth.accountEmail,
     );
     notifyListeners();
