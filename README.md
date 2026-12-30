@@ -35,7 +35,7 @@ pour un compte déjà administrateur — on ne se promeut pas soi-même.
 - **Carte** : carte de la Tunisie dessinée à la main (`CustomPainter` + `InteractiveViewer`),
   pin par événement géolocalisé, zoom, sélection d'un zone qui filtre réellement la liste.
 - **Réservation** : choix de la catégorie de places et du nombre de places, paiement (CB /
-  Konnect / Flouci / à l'entrée) puis billet avec QR code.
+  Konnect / GDA / à l'entrée) puis billet avec QR code.
 - **Panier** : plusieurs événements ajoutés depuis le fil, lignes fusionnées par (événement,
   catégorie), un seul paiement qui produit **une commande** regroupant N billets.
 - **Avis** : après l'événement, note en étoiles + thèmes ; la moyenne du catalogue est recalculée.
@@ -85,6 +85,9 @@ qui permet de tester toute la logique sans widget.
 - **Places** : une réservation confirmée vend la place, une réservation `pending` la retient
   (`held`) ; dans les deux cas elle quitte le stock de l'événement et de sa catégorie, et y revient
   à l'annulation. `book()` et `checkout()` refusent ce qui dépasse le stock, avant tout paiement.
+- **Paiement à l'entrée** : l'organisateur l'encaisse depuis la page de gestion ; sans règlement,
+  les places sont remises en vente 30 minutes avant le début.
+- **Avis** : chaque avis s'ajoute à la moyenne et porte le prénom et l'initiale de son auteur.
 - **Gratuit** : une commande à 0 DT est confirmée sans paiement ni frais.
 - **Connexion** : seul le bon mot de passe ouvre un compte ; un invité qui se connecte pour
   réserver reprend là où il en était.
@@ -119,7 +122,7 @@ flutter analyze
 flutter test
 ```
 
-88 tests (unitaires et widget) couvrent l'authentification, les statuts, les places, le panier
+92 tests (unitaires et widget) couvrent l'authentification, les statuts, les places, le panier
 et les commandes, les filtres de date et de zone, la carte, les avis, la modération et les gardes
 de rôle, ainsi que les parcours complets : ajout au panier puis paiement, signalement depuis le
 détail d'un événement, validation d'un événement en attente, et vérification qu'un membre n'a

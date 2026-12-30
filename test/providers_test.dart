@@ -259,7 +259,7 @@ void main() {
       final state = memberState();
       final remaining = live(state).remaining;
       final sold = live(state).sold;
-      final held = take(state, 'Balcon', 7, status: BookingStatus.pending)!;
+      take(state, 'Balcon', 7, status: BookingStatus.pending);
 
       expect(live(state).sold, sold);
       expect(live(state).remaining, remaining - 7);
