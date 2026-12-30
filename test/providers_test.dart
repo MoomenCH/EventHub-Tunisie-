@@ -387,6 +387,33 @@ void main() {
       expect(state.reviews.hasReviewed(event.id), isTrue);
     });
 
+    test('each published review gets its own id', () {
+      final state = AppProviders();
+      for (final eventId in ['ev-derby', 'ev-carthage']) {
+        state.reviews.addReview(
+          eventId: eventId,
+          rating: 4,
+          body: 'Très bonne organisation.',
+          themes: const [],
+        );
+      }
+      final carthage = state.reviews
+          .reviewsFor('ev-carthage')
+          .firstWhere((r) => r.isMine);
+      final derby = state.reviews
+          .reviewsFor('ev-derby')
+          .firstWhere((r) => r.isMine);
+      expect(carthage.id, isNot(derby.id));
+
+      state.reviews.markHelpful(carthage.id);
+      bool marked(String eventId) => state.reviews
+          .reviewsFor(eventId)
+          .firstWhere((r) => r.isMine)
+          .markedHelpful;
+      expect(marked('ev-carthage'), isTrue);
+      expect(marked('ev-derby'), isFalse);
+    });
+
     test('an event can only be reviewed once by the signed-in member', () {
       final state = AppProviders();
       expect(state.reviews.reviewableEvents, isNotEmpty);

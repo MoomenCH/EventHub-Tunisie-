@@ -4,8 +4,10 @@ import 'package:flutter/services.dart';
 import '../../main.dart';
 import '../../models/models.dart';
 import '../../providers/app_providers.dart';
+import '../../services/payment_service.dart';
 import '../../services/seed_data.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/carrier_field.dart';
 import '../../widgets/common.dart';
 import '../../widgets/page_header.dart';
 import '../shell/main_shell.dart' show goTab;
@@ -28,6 +30,7 @@ class _CartPageState extends State<CartPage> {
   final _phone = TextEditingController();
 
   String _method = kPaymentMethods.first;
+  String _carrier = '';
   int _step = 0;
   bool _paying = false;
   Order? _order;
@@ -70,6 +73,7 @@ class _CartPageState extends State<CartPage> {
           cardNumber: _card.text,
           cardHolder: _holder.text,
           phone: _phone.text,
+          carrier: _carrier,
         )
         .then((outcome) {
           if (!mounted) return;
@@ -158,6 +162,8 @@ class _CartPageState extends State<CartPage> {
                 method: _method,
                 isCard: _isCard,
                 onMethod: (value) => setState(() => _method = value),
+                carrier: _carrier,
+                onCarrier: (value) => setState(() => _carrier = value),
               ),
               _ => _OrderReceipt(order: order!, state: state),
             },
@@ -480,6 +486,8 @@ class _PaymentForm extends StatelessWidget {
     required this.method,
     required this.isCard,
     required this.onMethod,
+    required this.carrier,
+    required this.onCarrier,
   });
 
   final GlobalKey<FormState> form;
@@ -491,6 +499,8 @@ class _PaymentForm extends StatelessWidget {
   final String method;
   final bool isCard;
   final ValueChanged<String> onMethod;
+  final String carrier;
+  final ValueChanged<String> onCarrier;
 
   @override
   Widget build(BuildContext context) {
@@ -657,6 +667,10 @@ class _PaymentForm extends StatelessWidget {
                       hintText: 'XX XXX XXX',
                     ),
                   ),
+                  if (PaymentService.isMobileMethod(method)) ...[
+                    const SizedBox(height: 16),
+                    CarrierField(value: carrier, onChanged: onCarrier),
+                  ],
                 ],
               ],
             ),

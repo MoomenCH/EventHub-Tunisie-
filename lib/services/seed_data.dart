@@ -669,6 +669,9 @@ const kPaymentMethods = <String>[
   'Paiement à l\'entrée',
 ];
 
+/// Operators accepted by the mobile payments (Konnect, GDA).
+const kMobileCarriers = <String>['Ooredoo', 'Orange', 'Tunisie Telecom'];
+
 const kTicketTypes = <String>[
   'Plein tarif',
   'Étudiant',

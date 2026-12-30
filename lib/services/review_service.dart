@@ -48,7 +48,7 @@ class ReviewService {
     if (event != null) _events.applyRatingDelta(event, rating);
     _db.reviewCounter += 1;
     final review = Review(
-      id: 'rv-mine-$_db.reviewCounter',
+      id: 'rv-mine-${_db.reviewCounter}',
       eventId: eventId,
       author: authorName,
       rating: rating,

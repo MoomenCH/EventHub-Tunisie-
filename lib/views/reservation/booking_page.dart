@@ -5,10 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../providers/app_providers.dart';
+import '../../services/payment_service.dart';
 import '../../services/seed_data.dart';
 import '../../main.dart';
 import '../../models/models.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/carrier_field.dart';
 import '../../widgets/common.dart';
 import '../shell/main_shell.dart' show goTab;
 import '../../widgets/page_header.dart';
@@ -43,6 +45,7 @@ class _PaymentScreenState extends State<BookingPage> {
   int _seats = 1;
   int _step = 0;
   String _method = kPaymentMethods.first;
+  String _carrier = '';
   bool _paying = false;
   bool _holderPrefilled = false;
   Booking? _result;
@@ -80,24 +83,53 @@ class _PaymentScreenState extends State<BookingPage> {
     setState(() => _step += 1);
   }
 
-  void _confirm() {
+  Future<void> _confirm() async {
     setState(() => _paying = true);
-    Future.delayed(const Duration(milliseconds: 900), () {
-      if (!mounted) return;
-      final state = AppScope.of(context);
-      final booking = state.reservations.book(
-        event: widget.event,
-        tier: _tier,
-        seats: _seats,
-        attendeeName: _holder.text.trim().isEmpty
-            ? state.auth.displayName
-            : _holder.text.trim(),
+    final state = AppScope.of(context);
+    final tier = _tier;
+    final seats = _seats;
+    final attendee = _holder.text.trim().isEmpty
+        ? state.auth.displayName
+        : _holder.text.trim();
+
+    var status = BookingStatus.confirmed;
+    // A free ticket without service fee has nothing to charge.
+    if (_total > 0) {
+      final outcome = await state.payment.pay(
+        method: _method,
+        amount: _total,
+        cardNumber: _card.text,
+        cardHolder: _holder.text,
+        phone: _phone.text,
+        carrier: _carrier,
       );
-      setState(() {
-        _paying = false;
-        _result = booking;
-        _step = 2;
-      });
+      if (!mounted) return;
+      if (!outcome.isApproved && !outcome.isAwaitingOnSite) {
+        setState(() => _paying = false);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(outcome.message),
+              backgroundColor: AppColors.danger,
+            ),
+          );
+        return;
+      }
+      if (outcome.isAwaitingOnSite) status = BookingStatus.pending;
+    }
+
+    final booking = state.reservations.book(
+      event: widget.event,
+      tier: tier,
+      seats: seats,
+      attendeeName: attendee,
+      status: status,
+    );
+    setState(() {
+      _paying = false;
+      _result = booking;
+      _step = 2;
     });
   }
 
@@ -149,6 +181,8 @@ class _PaymentScreenState extends State<BookingPage> {
                       phone: _phone,
                       method: _method,
                       onMethod: (value) => setState(() => _method = value),
+                      carrier: _carrier,
+                      onCarrier: (value) => setState(() => _carrier = value),
                       subtotal: _subtotal,
                       total: _total,
                       isCard: _isCard,
@@ -653,6 +687,8 @@ class _PaymentStep extends StatelessWidget {
     required this.phone,
     required this.method,
     required this.onMethod,
+    required this.carrier,
+    required this.onCarrier,
     required this.subtotal,
     required this.total,
     required this.isCard,
@@ -667,6 +703,8 @@ class _PaymentStep extends StatelessWidget {
   final TextEditingController phone;
   final String method;
   final ValueChanged<String> onMethod;
+  final String carrier;
+  final ValueChanged<String> onCarrier;
   final double subtotal;
   final double total;
   final bool isCard;
@@ -853,6 +891,10 @@ class _PaymentStep extends StatelessWidget {
                     hintText: 'XX XXX XXX',
                   ),
                 ),
+                if (PaymentService.isMobileMethod(method)) ...[
+                  const SizedBox(height: 16),
+                  CarrierField(value: carrier, onChanged: onCarrier),
+                ],
                 const SizedBox(height: 12),
                 Text(
                   method == 'Paiement à l\'entrée'
@@ -1063,9 +1105,14 @@ class _SuccessStep extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Paiement accepté',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              Text(
+                booking.status == BookingStatus.pending
+                    ? 'Paiement à régler sur place'
+                    : 'Paiement accepté',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 5),
               Text(
@@ -1382,7 +1429,9 @@ class TicketCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Payé ${dt(booking.total)}',
+                      booking.status == BookingStatus.pending
+                          ? 'À régler ${dt(booking.total)}'
+                          : 'Payé ${dt(booking.total)}',
                       style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
