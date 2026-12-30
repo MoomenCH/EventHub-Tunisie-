@@ -430,33 +430,13 @@ class _OrganizerEventRow extends StatelessWidget {
                 },
               ),
               const Spacer(),
-              event.effectiveStatus == EventStatus.draft
-                  ? PrimaryButton(
-                      key: ValueKey('open-sales-${event.id}'),
-                      label: 'Ouvrir la billetterie',
-                      icon: Icons.lock_open_rounded,
-                      expand: false,
-                      compact: true,
-                      onPressed: () {
-                        state.events.openSales(event.id);
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                '« ${event.title} » est disponible à la vente.',
-                              ),
-                            ),
-                          );
-                      },
-                    )
-                  : PrimaryButton(
-                      label: 'Gérer',
-                      trailingIcon: Icons.chevron_right_rounded,
-                      expand: false,
-                      compact: true,
-                      onPressed: () => Nav.toManageEvent(context, event),
-                    ),
+              PrimaryButton(
+                label: 'Gérer',
+                trailingIcon: Icons.chevron_right_rounded,
+                expand: false,
+                compact: true,
+                onPressed: () => Nav.toManageEvent(context, event),
+              ),
             ],
           ),
         ],
@@ -564,7 +544,6 @@ class _CreateEventScreenState extends State<CreateEventPage> {
     widget.editing?.startsAt ?? DateTime.now().add(const Duration(days: 21)),
   );
   late bool _free = widget.editing?.isFree ?? false;
-  late bool _instantValidation = true;
   late GeoPoint? _point = widget.editing?.point;
   late bool _bannerPicked = widget.editing != null;
   bool _publishing = false;
@@ -624,7 +603,6 @@ class _CreateEventScreenState extends State<CreateEventPage> {
           price: price,
           capacity: capacity,
           description: _description.text.trim(),
-          onSale: _instantValidation,
           point: _point,
         );
       } else {
@@ -661,9 +639,7 @@ class _CreateEventScreenState extends State<CreateEventPage> {
           SnackBar(
             content: Text(
               editing == null
-                  ? (_instantValidation
-                        ? '« ${_title.text.trim()} » est disponible à la vente.'
-                        : '« ${_title.text.trim()} » est en attente de validation.')
+                  ? '« ${_title.text.trim()} » est en attente de validation.'
                   : 'Événement mis à jour.',
             ),
           ),
@@ -992,15 +968,6 @@ class _CreateEventScreenState extends State<CreateEventPage> {
                           value: _free,
                           onChanged: (value) => setState(() => _free = value),
                         ),
-                        const Divider(height: 1),
-                        _ToggleRow(
-                          icon: Icons.bolt_rounded,
-                          title: 'Validation immédiate',
-                          subtitle: 'Mise en ligne directe sans relecture',
-                          value: _instantValidation,
-                          onChanged: (value) =>
-                              setState(() => _instantValidation = value),
-                        ),
                       ],
                     ),
                   ),
@@ -1024,11 +991,11 @@ class _CreateEventScreenState extends State<CreateEventPage> {
                       const SizedBox(width: 7),
                       Expanded(
                         child: Text(
-                          _instantValidation
-                              ? 'Votre événement sera immédiatement visible sur '
-                                    'la billetterie EventHub Tunisie.'
-                              : 'Votre événement sera examiné par l\'équipe '
-                                    'EventHub sous 24 h avant publication.',
+                          editing == null
+                              ? 'Votre événement sera examiné par l\'équipe '
+                                    'EventHub avant d\'être mis en vente.'
+                              : 'Vos modifications sont visibles dès '
+                                    'l\'enregistrement.',
                           style: const TextStyle(
                             fontSize: 10.5,
                             color: AppColors.inkFaint,
@@ -1495,19 +1462,10 @@ class ManageEventPage extends StatelessWidget {
               StatusTag(status: live.effectiveStatus),
               const Spacer(),
               if (live.effectiveStatus == EventStatus.draft)
-                GhostButton(
-                  label: 'Ouvrir la billetterie',
-                  icon: Icons.lock_open_rounded,
-                  compact: true,
-                  expand: false,
-                  onPressed: () {
-                    state.events.openSales(live.id);
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        const SnackBar(content: Text('Billetterie ouverte.')),
-                      );
-                  },
+                const Tag(
+                  label: 'Validation par un administrateur',
+                  icon: Icons.hourglass_top_rounded,
+                  dense: true,
                 ),
             ],
           ),
@@ -1589,14 +1547,14 @@ class ManageEventPage extends StatelessWidget {
                             ),
                           ),
                           Tag(
-                            label: tier.remaining == 0
+                            label: live.availableIn(tier.label) == 0
                                 ? 'Complet'
-                                : '${tier.remaining} restantes',
+                                : '${live.availableIn(tier.label)} restantes',
                             dense: true,
-                            foreground: tier.remaining == 0
+                            foreground: live.availableIn(tier.label) == 0
                                 ? AppColors.danger
                                 : AppColors.success,
-                            background: tier.remaining == 0
+                            background: live.availableIn(tier.label) == 0
                                 ? AppColors.dangerSoft
                                 : AppColors.successSoft,
                           ),

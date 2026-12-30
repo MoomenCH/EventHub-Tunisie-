@@ -13,6 +13,19 @@ AppProviders memberState() {
   return state;
 }
 
+/// Creates a second member and opens their session.
+void registerAmel(AppProviders state) => state.auth.register(
+  fullName: 'Amel Trabelsi',
+  email: 'amel@eventhub.tn',
+  password: AuthService.demoPassword,
+  role: UserRole.attendee,
+);
+
+void signInAsAdmin(AppProviders state) => state.auth.signIn(
+  email: 'admin@eventhub.tn',
+  password: AuthService.demoPassword,
+);
+
 void main() {
   group('BookingService', () {
     test('book() adds a booking and consumes seats', () {
@@ -187,6 +200,147 @@ void main() {
     });
   });
 
+  group('Seat stock', () {
+    // ev-caligula: Orchestre 22, Balcon 7.
+    const id = 'ev-caligula';
+    AppEvent live(AppProviders state) => state.events.eventById(id)!;
+    SeatTier tier(AppProviders state, String label) =>
+        live(state).seatTiers.firstWhere((t) => t.label == label);
+    Booking? take(
+      AppProviders state,
+      String label,
+      int seats, {
+      BookingStatus status = BookingStatus.confirmed,
+    }) => state.reservations.book(
+      event: live(state),
+      tier: tier(state, label),
+      seats: seats,
+      attendeeName: 'Test',
+      status: status,
+    );
+
+    test('a category goes down with sales and refuses more than its stock', () {
+      final state = memberState();
+      expect(take(state, 'Balcon', 8), isNull);
+      final booking = take(state, 'Balcon', 5)!;
+      expect(tier(state, 'Balcon').remaining, 2);
+      expect(tier(state, 'Orchestre').remaining, 22);
+
+      final sold = live(state).sold;
+      expect(take(state, 'Balcon', 3), isNull);
+      expect(live(state).sold, sold);
+
+      expect(state.reservations.cancelBooking(booking.id), isTrue);
+      expect(tier(state, 'Balcon').remaining, 7);
+      // Cancelling twice must not create seats.
+      expect(state.reservations.cancelBooking(booking.id), isFalse);
+      expect(tier(state, 'Balcon').remaining, 7);
+    });
+
+    test('seats held for payment at the gate cannot be sold again', () {
+      final state = memberState();
+      final remaining = live(state).remaining;
+      final sold = live(state).sold;
+      final held = take(state, 'Balcon', 7, status: BookingStatus.pending)!;
+
+      expect(live(state).sold, sold);
+      expect(live(state).remaining, remaining - 7);
+      expect(take(state, 'Balcon', 1), isNull);
+
+      expect(state.reservations.confirmBooking(held.id), isTrue);
+      expect(live(state).sold, sold + 7);
+      expect(live(state).held, 0);
+      expect(live(state).remaining, remaining - 7);
+      expect(tier(state, 'Balcon').remaining, 0);
+    });
+
+    test('past and unvalidated events cannot be booked', () {
+      final state = memberState();
+      for (final eventId in ['ev-nuit-du-sahel', 'ev-spectacle-souk']) {
+        final event = state.events.eventById(eventId)!;
+        final booking = state.reservations.book(
+          event: event,
+          tier: event.seatTiers.first,
+          seats: 1,
+          attendeeName: 'Test',
+        );
+        expect(booking, isNull, reason: eventId);
+      }
+    });
+
+    test('the cart is refused as a whole when one line is short', () {
+      final state = memberState();
+      final other = state.events.eventById('ev-derby')!;
+      expect(
+        state.reservations.addToCart(other, other.seatTiers.first),
+        isNull,
+      );
+      expect(
+        state.reservations.addToCart(
+          live(state),
+          tier(state, 'Balcon'),
+          seats: 5,
+        ),
+        isNull,
+      );
+      expect(
+        state.reservations.addToCart(
+          live(state),
+          tier(state, 'Balcon'),
+          seats: 3,
+        ),
+        contains('plus que 7 places'),
+      );
+      expect(take(state, 'Balcon', 4), isNotNull);
+
+      final count = state.reservations.allBookings.length;
+      expect(state.reservations.cartProblem, contains('plus que 3 places'));
+      expect(
+        state.reservations.checkoutCart(
+          attendeeName: 'Test',
+          paymentMethod: 'Carte bancaire',
+        ),
+        isNull,
+      );
+      expect(state.reservations.allBookings, hasLength(count));
+      expect(state.reservations.cart, hasLength(2));
+    });
+
+    test('editing a flat-rate event updates its ticket, not its sales', () {
+      final state = memberState();
+      state.auth.switchRole(UserRole.organizer);
+      final draft = state.events.publishEvent(
+        title: 'Concert au port',
+        tagline: '',
+        categoryKey: 'culturel',
+        city: 'Bizerte',
+        venue: 'Vieux port',
+        startsAt: DateTime.now().add(const Duration(days: 6)),
+        price: 10,
+        capacity: 20,
+        description: 'Concert en plein air.',
+      );
+      signInAsAdmin(state);
+      state.events.validateEvent(draft.id);
+      final stale = state.events.eventById(draft.id)!;
+      state.reservations.book(
+        event: stale,
+        tier: stale.seatTiers.first,
+        seats: 4,
+        attendeeName: 'Test',
+      );
+
+      state.auth.switchRole(UserRole.organizer);
+      state.events.updateEvent(stale.copyWith(price: 15, capacity: 30));
+
+      final event = state.events.eventById(draft.id)!;
+      expect(event.sold, 4);
+      expect(event.status, EventStatus.open);
+      expect(event.seatTiers.single.price, 15);
+      expect(event.seatTiers.single.remaining, 26);
+    });
+  });
+
   group('Ticket ownership', () {
     const password = AuthService.demoPassword;
 
@@ -227,7 +381,7 @@ void main() {
       final memberTickets = state.reservations.activeBookingCount;
       expect(memberTickets, greaterThan(0));
 
-      state.auth.signIn(email: 'amel@eventhub.tn', password: password);
+      registerAmel(state);
       expect(state.reservations.activeBookingCount, 0);
       final event = state.events.eventById('ev-derby')!;
       state.reservations.addToCart(event, event.seatTiers.first);
@@ -250,7 +404,7 @@ void main() {
       final state = memberState();
       final ticket = bookDerby(state)!;
 
-      state.auth.signIn(email: 'amel@eventhub.tn', password: password);
+      registerAmel(state);
       expect(state.reservations.cancelBooking(ticket.id), isFalse);
       expect(
         state.reservations.bookingById(ticket.id)!.status,
@@ -262,7 +416,7 @@ void main() {
       final state = memberState();
       expect(state.reviews.hasReviewed('ev-beach'), isTrue);
 
-      state.auth.signIn(email: 'amel@eventhub.tn', password: password);
+      registerAmel(state);
       expect(state.reviews.hasReviewed('ev-beach'), isFalse);
       expect(state.reviews.myReviews, isEmpty);
     });
@@ -272,7 +426,7 @@ void main() {
       expect(state.events.favourites, {'ev-malouf'});
       state.events.toggleFavourite('ev-derby');
 
-      state.auth.signIn(email: 'amel@eventhub.tn', password: password);
+      registerAmel(state);
       expect(state.events.favourites, isEmpty);
       expect(state.events.isFavourite('ev-derby'), isFalse);
       state.events.toggleFavourite('ev-gala');
@@ -301,7 +455,7 @@ void main() {
       state.reservations.addToCart(event, event.seatTiers.first);
 
       state.auth.signOut();
-      state.auth.signIn(email: 'amel@eventhub.tn', password: password);
+      registerAmel(state);
       expect(state.events.favourites, isEmpty);
       expect(state.reservations.cart, isEmpty);
     });
@@ -375,7 +529,7 @@ void main() {
       );
 
       expect(state.events.organizerEvents.length, before + 1);
-      expect(state.events.visibleEvents.map((e) => e.id), contains(created.id));
+      expect(state.events.eventsAwaitingValidation, contains(created));
       expect(created.revenue, 0);
     });
 
@@ -446,7 +600,6 @@ void main() {
         price: 5,
         capacity: 200,
         description: 'Trois jours de rencontres et de dédicaces.',
-        onSale: false,
       );
 
       expect(pending.status, EventStatus.draft);
@@ -464,7 +617,7 @@ void main() {
       );
     });
 
-    test('opening the ticket window switches En attente to Disponible', () {
+    test('an admin, not the organiser, puts an event on sale', () {
       final state = AppProviders();
       state.auth
         ..signIn(email: 'moomen@eventhub.tn', password: 'eventhub2026')
@@ -479,37 +632,20 @@ void main() {
         price: 10,
         capacity: 90,
         description: 'Une journée de spectacles dans la vieille ville.',
-        onSale: false,
       );
 
-      expect(state.events.openSales(pending.id), isTrue);
+      // Neither directly nor through an edit.
+      expect(state.events.validateEvent(pending.id), isFalse);
+      state.events.updateEvent(pending.copyWith(status: EventStatus.open));
+      expect(state.events.eventById(pending.id)!.status, EventStatus.draft);
+
+      signInAsAdmin(state);
+      expect(state.events.validateEvent(pending.id), isTrue);
 
       final live = state.events.eventById(pending.id)!;
       expect(live.effectiveStatus, EventStatus.open);
       expect(live.availabilityLabel, 'Disponible');
       expect(state.events.visibleEvents.map((e) => e.id), contains(pending.id));
-    });
-
-    test('an attendee cannot open a ticket window', () {
-      final state = AppProviders();
-      final pending = state.events.publishEvent(
-        title: 'Atelier de poterie de Sejnane',
-        tagline: 'Savoir-faire',
-        categoryKey: 'traditionnel',
-        city: 'Sejnane',
-        venue: 'Atelier communal',
-        startsAt: DateTime.now().add(const Duration(days: 15)),
-        price: 8,
-        capacity: 40,
-        description: 'Démonstration et initiation.',
-        onSale: false,
-      );
-
-      state.auth.signIn(email: 'moomen@eventhub.tn', password: 'eventhub2026');
-      expect(state.auth.isOrganizer, isFalse);
-
-      expect(state.events.openSales(pending.id), isFalse);
-      expect(state.events.eventById(pending.id)!.status, EventStatus.draft);
     });
   });
 
@@ -606,6 +742,43 @@ void main() {
         password: 'eventhub2026',
       );
       expect(result.user?.fullName, 'Yassine Ben Salem');
+    });
+
+    test('only the right password opens an account', () {
+      final auth = AuthService();
+      const wrong = 'Email ou mot de passe incorrect';
+      expect(
+        auth.signIn(email: 'admin@eventhub.tn', password: 'azerty12').error,
+        wrong,
+      );
+      expect(
+        auth.signIn(email: 'inconnu@eventhub.tn', password: 'azerty12').error,
+        wrong,
+      );
+      expect(auth.isSignedIn, isFalse);
+
+      auth
+        ..register(
+          fullName: 'Amel Trabelsi',
+          email: 'amel@eventhub.tn',
+          password: 'motdepasse1',
+          role: UserRole.attendee,
+        )
+        ..signOut();
+      expect(
+        auth.signIn(email: 'amel@eventhub.tn', password: 'motdepasse2').error,
+        wrong,
+      );
+      expect(
+        auth.signIn(email: 'amel@eventhub.tn', password: 'motdepasse1').error,
+        isNull,
+      );
+    });
+
+    test('nobody promotes themselves to administrator', () {
+      final state = memberState();
+      state.auth.switchRole(UserRole.admin);
+      expect(state.auth.isAdmin, isFalse);
     });
 
     test('registering twice with the same email is refused', () {

@@ -452,7 +452,11 @@ class _OnboardingSlide extends StatelessWidget {
 }
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.popOnSuccess = false});
+
+  /// Returns `true` to the page that asked for an account, instead of
+  /// opening the home screen.
+  final bool popOnSuccess;
 
   @override
   State<LoginPage> createState() => _LoginScreenState();
@@ -472,6 +476,11 @@ class _LoginScreenState extends State<LoginPage> {
     super.dispose();
   }
 
+  Future<void> _switchTo(Widget page) async {
+    final done = await Nav.push<bool>(context, page);
+    if (done == true && mounted) Navigator.of(context).pop(true);
+  }
+
   void _submit() {
     if (!(_form.currentState?.validate() ?? false)) return;
     setState(() => _busy = true);
@@ -480,9 +489,14 @@ class _LoginScreenState extends State<LoginPage> {
       final result = AppScope.of(context).auth
           .signIn(email: _email.text.trim(), password: _password.text);
       if (!result.isSuccess) {
+        setState(() => _busy = false);
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(result.error!)));
+        return;
+      }
+      if (widget.popOnSuccess) {
+        Navigator.of(context).pop(true);
         return;
       }
       Nav.toShell(context);
@@ -665,7 +679,8 @@ class _LoginScreenState extends State<LoginPage> {
         _FooterLink(
           question: 'Pas encore de compte ?',
           action: "S'inscrire",
-          onTap: () => Nav.push(context, const RegisterPage()),
+          onTap: () =>
+              _switchTo(RegisterPage(popOnSuccess: widget.popOnSuccess)),
         ),
         const _CityFooter(prefix: 'EventHub Tunisie'),
       ],
@@ -719,7 +734,11 @@ class _SocialButton extends StatelessWidget {
 }
 
 class RegisterPage extends StatefulWidget {
-  const RegisterPage({super.key});
+  const RegisterPage({super.key, this.popOnSuccess = false});
+
+  /// Returns `true` to the page that asked for an account, instead of
+  /// opening the home screen.
+  final bool popOnSuccess;
 
   @override
   State<RegisterPage> createState() => _RegisterScreenState();
@@ -746,6 +765,11 @@ class _RegisterScreenState extends State<RegisterPage> {
     super.dispose();
   }
 
+  Future<void> _switchTo(Widget page) async {
+    final done = await Nav.push<bool>(context, page);
+    if (done == true && mounted) Navigator.of(context).pop(true);
+  }
+
   void _submit() {
     if (!(_form.currentState?.validate() ?? false)) return;
     if (!_accepted) {
@@ -768,9 +792,14 @@ class _RegisterScreenState extends State<RegisterPage> {
         role: _role,
       );
       if (!result.isSuccess) {
+        setState(() => _busy = false);
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(result.error!)));
+        return;
+      }
+      if (widget.popOnSuccess) {
+        Navigator.of(context).pop(true);
         return;
       }
       Nav.toShell(context, tab: _role == UserRole.organizer ? 0 : 3);
@@ -930,7 +959,7 @@ class _RegisterScreenState extends State<RegisterPage> {
         _FooterLink(
           question: 'Déjà inscrit ?',
           action: 'Se connecter',
-          onTap: () => Nav.push(context, const LoginPage()),
+          onTap: () => _switchTo(LoginPage(popOnSuccess: widget.popOnSuccess)),
         ),
         const _CityFooter(),
       ],

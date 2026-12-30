@@ -13,10 +13,17 @@ class AuthResult {
 /// Credentials and role rules for the demo. No backend: accounts live in
 /// memory for the current session.
 class AuthService {
-  AuthService({Map<String, UserAccount>? directory})
-    : _directory = Map<String, UserAccount>.of(directory ?? _kDemoDirectory);
+  AuthService()
+    : _directory = Map<String, UserAccount>.of(_kDemoDirectory),
+      _passwords = {
+        for (final email in _kDemoDirectory.keys) email: demoPassword,
+      };
 
   final Map<String, UserAccount> _directory;
+
+  /// Kept in clear only because nothing leaves this device's memory; a real
+  /// backend must store salted hashes.
+  final Map<String, String> _passwords;
   UserAccount? _session;
 
   UserAccount? get session => _session;
@@ -42,16 +49,13 @@ class AuthService {
     if (!hasValidPassword(password)) {
       return const AuthResult.failure('Mot de passe : 6 caractères minimum');
     }
-    final known = _directory[key];
-    _session =
-        known ??
-        UserAccount(
-          fullName: _nameFromEmail(key),
-          email: key,
-          role: UserRole.attendee,
-        );
-    _directory[key] = _session!;
-    return AuthResult.success(_session!);
+    final account = _directory[key];
+    // Same message in both cases, so it does not reveal who has an account.
+    if (account == null || _passwords[key] != password) {
+      return const AuthResult.failure('Email ou mot de passe incorrect');
+    }
+    _session = account;
+    return AuthResult.success(account);
   }
 
   /// Guest browsing: a session without an account, so tickets stay empty.
@@ -91,6 +95,7 @@ class AuthService {
       phone: phone,
     );
     _directory[key] = account;
+    _passwords[key] = password;
     _session = account;
     return AuthResult.success(account);
   }
@@ -100,6 +105,8 @@ class AuthService {
   UserAccount? switchRole(UserRole role) {
     final current = _session;
     if (current == null) return null;
+    // Nobody promotes themselves to administrator.
+    if (role == UserRole.admin && current.role != UserRole.admin) return null;
     final updated = current.copyWith(role: role);
     _session = updated;
     if (current.email.isNotEmpty) {
@@ -109,15 +116,6 @@ class AuthService {
   }
 
   bool get isGuest => _session?.email.isEmpty ?? true;
-
-  static String _nameFromEmail(String email) {
-    final handle = email.split('@').first.replaceAll(RegExp(r'[._-]+'), ' ');
-    return handle
-        .split(' ')
-        .where((w) => w.isNotEmpty)
-        .map((w) => w[0].toUpperCase() + w.substring(1))
-        .join(' ');
-  }
 }
 
 final _kDemoDirectory = <String, UserAccount>{

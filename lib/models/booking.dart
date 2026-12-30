@@ -12,6 +12,7 @@ class Booking {
     required this.status,
     required this.purchasedAt,
     required this.seatLabel,
+    this.tier = '',
     this.attendeeName = '',
     this.orderId = '',
   });
@@ -23,6 +24,9 @@ class Booking {
   final String ownerEmail;
   final String eventId;
   final String tierLabel;
+
+  /// Bare category name, to give the seats back to it on cancellation.
+  final String tier;
   final int seats;
   final double total;
   final BookingStatus status;
@@ -43,6 +47,7 @@ class Booking {
     ownerEmail: ownerEmail,
     eventId: eventId,
     tierLabel: tierLabel,
+    tier: tier,
     seats: seats,
     total: total,
     status: status ?? this.status,

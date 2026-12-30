@@ -77,10 +77,9 @@ class Nav {
       context: context,
       builder: (_) => const AccountPrompt(),
     );
-    if (signIn == true && context.mounted) {
-      await push<void>(context, const LoginPage());
-    }
-    return false;
+    if (signIn != true || !context.mounted) return false;
+    final done = await push<bool>(context, const LoginPage(popOnSuccess: true));
+    return done ?? false;
   }
 
   static Future<Booking?> toPayment(

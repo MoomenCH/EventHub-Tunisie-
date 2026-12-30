@@ -18,7 +18,7 @@ Comptes de démonstration (mot de passe `eventhub2026` pour les trois) :
 | Rôle | Identifiant | Ce que l'ouverture de session apporte |
 | --- | --- | --- |
 | Membre | `moomen@eventhub.tn` | fil, panier, billets, avis, signalements |
-| Organisateur | `organisateur@eventhub.tn` | tableau de bord, création / édition / mise en vente |
+| Organisateur | `organisateur@eventhub.tn` | tableau de bord, création / édition (mise en vente après validation admin) |
 | Administrateur | `admin@eventhub.tn` | espace d'administration : file de modération et validation du catalogue |
 
 `Continuer en tant qu'invité` donne un accès lecture seule au catalogue (aucun billet).
@@ -82,9 +82,13 @@ qui permet de tester toute la logique sans widget.
 
 ## Ce que vérifient les règles métier
 
-- **Places** : `book()` réduit le stock ; une réservation `pending` retient la place sans la
-  vendre. Annuler un `pending` ne change rien au compteur de ventes, annuler un `confirmed`
-  rend les places.
+- **Places** : une réservation confirmée vend la place, une réservation `pending` la retient
+  (`held`) ; dans les deux cas elle quitte le stock de l'événement et de sa catégorie, et y revient
+  à l'annulation. `book()` et `checkout()` refusent ce qui dépasse le stock, avant tout paiement.
+- **Gratuit** : une commande à 0 DT est confirmée sans paiement ni frais.
+- **Connexion** : seul le bon mot de passe ouvre un compte ; un invité qui se connecte pour
+  réserver reprend là où il en était.
+- **Publication** : tout nouvel événement attend la validation d'un administrateur.
 - **Propriété** : billets, commandes et avis portent l'email du compte (`ownerEmail`) ; chacun ne
   voit et n'annule que les siens. Les favoris sont aussi rangés par compte. Un invité peut remplir son panier mais doit se connecter pour
   payer ; son panier et ses favoris le suivent. Le panier est vidé à la déconnexion.
@@ -115,7 +119,7 @@ flutter analyze
 flutter test
 ```
 
-79 tests (unitaires et widget) couvrent l'authentification, les statuts, les places, le panier
+88 tests (unitaires et widget) couvrent l'authentification, les statuts, les places, le panier
 et les commandes, les filtres de date et de zone, la carte, les avis, la modération et les gardes
 de rôle, ainsi que les parcours complets : ajout au panier puis paiement, signalement depuis le
 détail d'un événement, validation d'un événement en attente, et vérification qu'un membre n'a

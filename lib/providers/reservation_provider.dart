@@ -45,7 +45,12 @@ class ReservationProvider extends ChangeNotifier {
 
   Booking? bookingById(String id) => _service.byId(id);
 
-  /// Returns null for a guest: a ticket needs an account.
+  String? seatProblem(String eventId, String tierLabel, int seats) =>
+      _service.seatProblem(eventId, tierLabel, seats);
+
+  String? get cartProblem => _service.cartProblem;
+
+  /// Returns null for a guest, or when the seats are no longer available.
   Booking? book({
     required AppEvent event,
     required SeatTier tier,
@@ -89,9 +94,11 @@ class ReservationProvider extends ChangeNotifier {
 
   int seatsInCart(String eventId) => _service.seatsInCart(eventId);
 
-  void addToCart(AppEvent event, SeatTier tier, {int seats = 1}) {
-    _service.addToCart(event, tier, seats: seats);
-    notifyListeners();
+  /// Returns the reason when the seats cannot be added.
+  String? addToCart(AppEvent event, SeatTier tier, {int seats = 1}) {
+    final problem = _service.addToCart(event, tier, seats: seats);
+    if (problem == null) notifyListeners();
+    return problem;
   }
 
   void setCartSeats(String eventId, String tierLabel, int seats) {
@@ -111,7 +118,7 @@ class ReservationProvider extends ChangeNotifier {
   }
 
   /// Pays every cart line at once and returns the group order, or null when
-  /// the basket is empty or the visitor is a guest.
+  /// the basket is empty or unavailable, or the visitor is a guest.
   Order? checkoutCart({
     required String attendeeName,
     required String paymentMethod,

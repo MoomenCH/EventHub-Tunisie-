@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../models/models.dart';
 import './demo_database.dart';
 
@@ -157,6 +159,7 @@ class EventService {
 
   double get revenue => managedEvents.fold(0, (sum, e) => sum + e.revenue);
 
+  /// Submits an event: it stays "En attente" until an admin validates it.
   AppEvent publish({
     required String title,
     required String tagline,
@@ -168,7 +171,6 @@ class EventService {
     required int capacity,
     required String description,
     GeoPoint? point,
-    bool onSale = true,
   }) {
     final event = AppEvent(
       id: 'ev-user-${DateTime.now().millisecondsSinceEpoch}',
@@ -192,16 +194,38 @@ class EventService {
       ],
       gateLabel: 'Controle billetterie EventHub',
       point: point,
-      status: onSale ? EventStatus.open : EventStatus.draft,
+      status: EventStatus.draft,
     );
     _db.events.insert(0, event);
     _db.managedEventIds.add(event.id);
     return event;
   }
 
+  /// Saves the organiser's edits. Sales figures and moderation status always
+  /// come from the live event, never from the form.
   bool update(AppEvent event, UserAccount? user) {
     if (!canModify(event.id, user)) return false;
-    _db.replaceEvent(event);
+    final live = _db.eventById(event.id);
+    if (live == null) return false;
+    final edited = event.copyWith(
+      sold: live.sold,
+      held: live.held,
+      status: live.status,
+    );
+    final tiers = live.seatTiers;
+    _db.replaceEvent(
+      edited.copyWith(
+        // A flat-rate event follows the price and capacity of the form.
+        seatTiers: tiers.length == 1
+            ? [
+                tiers.single.copyWith(
+                  price: edited.price,
+                  remaining: edited.remaining,
+                ),
+              ]
+            : tiers,
+      ),
+    );
     return true;
   }
 
@@ -209,16 +233,6 @@ class EventService {
     if (!canModify(eventId, user)) return false;
     _db.events.removeWhere((e) => e.id == eventId);
     _db.managedEventIds.remove(eventId);
-    return true;
-  }
-
-  /// Moves an "En attente" event to "Disponible" once the organiser opens
-  /// the ticket window.
-  bool openSales(String eventId, UserAccount? user) {
-    if (!canModify(eventId, user)) return false;
-    final event = _db.eventById(eventId);
-    if (event == null) return false;
-    _db.replaceEvent(event.copyWith(status: EventStatus.open));
     return true;
   }
 
@@ -251,19 +265,30 @@ class EventService {
 
   // ------------------------------------------------------------- seats
 
-  void takeSeats(String eventId, int seats) {
+  /// Moves seats of an event: positive amounts leave the stock, negative ones
+  /// come back to it. The category [tier] follows the same movement.
+  void moveSeats(
+    String eventId, {
+    String tier = '',
+    int sold = 0,
+    int held = 0,
+  }) {
     final event = _db.eventById(eventId);
     if (event == null) return;
+    final taken = sold + held;
     _db.replaceEvent(
-      event.copyWith(sold: (event.sold + seats).clamp(0, event.capacity)),
-    );
-  }
-
-  void releaseSeats(String eventId, int seats) {
-    final event = _db.eventById(eventId);
-    if (event == null) return;
-    _db.replaceEvent(
-      event.copyWith(sold: (event.sold - seats).clamp(0, event.capacity)),
+      event.copyWith(
+        sold: math.max(0, event.sold + sold),
+        held: math.max(0, event.held + held),
+        seatTiers: [
+          for (final option in event.seatTiers)
+            option.label == tier
+                ? option.copyWith(
+                    remaining: math.max(0, option.remaining - taken),
+                  )
+                : option,
+        ],
+      ),
     );
   }
 

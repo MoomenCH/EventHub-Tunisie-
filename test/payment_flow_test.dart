@@ -54,25 +54,33 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// A free event, submitted then validated by the admin.
+  AppEvent freeEvent(AppProviders state) {
+    final draft = state.events.publishEvent(
+      title: 'Concert gratuit',
+      tagline: '',
+      categoryKey: 'culturel',
+      city: 'Tunis',
+      venue: 'Avenue Bourguiba',
+      startsAt: DateTime.now().add(const Duration(days: 5)),
+      price: 0,
+      capacity: 50,
+      description: 'Entrée libre.',
+    );
+    final password = AuthService.demoPassword;
+    state.auth.signIn(email: 'admin@eventhub.tn', password: password);
+    state.events.validateEvent(draft.id);
+    state.auth.signIn(email: AuthService.demoEmail, password: password);
+    return state.events.eventById(draft.id)!;
+  }
+
   /// Opens the single-event tunnel on its payment step.
   Future<(AppProviders, AppEvent, int)> startBooking(
     WidgetTester tester, {
     bool free = false,
   }) async {
     final state = _memberState();
-    final event = free
-        ? state.events.publishEvent(
-            title: 'Concert gratuit',
-            tagline: '',
-            categoryKey: 'culturel',
-            city: 'Tunis',
-            venue: 'Avenue Bourguiba',
-            startsAt: DateTime.now().add(const Duration(days: 5)),
-            price: 0,
-            capacity: 50,
-            description: 'Entrée libre.',
-          )
-        : state.events.eventById('ev-derby')!;
+    final event = free ? freeEvent(state) : state.events.eventById('ev-derby')!;
     final before = state.reservations.allBookings.length;
     // The test font is wider than Roboto and overflows the tunnel's header at
     // phone width, so these flows run on a tablet-sized window.
@@ -144,14 +152,48 @@ void main() {
     expect(state.reservations.allBookings, hasLength(before + 1));
   });
 
-  testWidgets('a free event can still be booked', (tester) async {
+  testWidgets('a free event is booked without any payment', (tester) async {
     final (state, _, before) = await startBooking(tester, free: true);
-    await tapAt(tester, find.text('Konnect'));
-    await fill(tester, 'XX XXX XXX', '20123456');
-    await pickCarrier(tester);
+    expect(find.text('Konnect'), findsNothing);
+    expect(find.text('Confirmer la réservation'), findsOneWidget);
     await next(tester);
 
+    expect(find.text('Réservation gratuite confirmée'), findsOneWidget);
     expect(state.reservations.allBookings, hasLength(before + 1));
+    expect(state.reservations.allBookings.last.total, 0);
+  });
+
+  testWidgets('a free cart is confirmed without any payment', (tester) async {
+    final state = _memberState();
+    final event = freeEvent(state);
+    state.reservations.addToCart(event, event.defaultOffer);
+    await open(tester, state, const CartPage());
+    await next(tester);
+    expect(find.text('Konnect'), findsNothing);
+    await next(tester);
+
+    expect(find.text('Commande confirmée'), findsOneWidget);
+    expect(state.reservations.orders.single.total, 0);
+  });
+
+  testWidgets('nobody is charged for seats that are gone', (tester) async {
+    final (state, event, before) = await startBooking(tester);
+    await fillCard(tester, '4242424242424242');
+    for (final tier in event.seatTiers.where((t) => t.remaining > 0)) {
+      state.reservations.book(
+        event: event,
+        tier: tier,
+        seats: tier.remaining,
+        attendeeName: 'Groupe',
+      );
+    }
+    final count = state.reservations.allBookings.length;
+    expect(count, greaterThan(before));
+    await tester.pumpAndSettle();
+    await next(tester);
+
+    expect(find.text('Paiement accepté'), findsNothing);
+    expect(state.reservations.allBookings, hasLength(count));
   });
 
   for (final method in ['Konnect', 'GDA']) {

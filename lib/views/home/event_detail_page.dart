@@ -26,11 +26,6 @@ class EventDetailPage extends StatelessWidget {
     final reviewCount = state.events.reviewCountOf(live);
     final reviews = state.reviews.reviewsFor(live.id);
     final status = live.effectiveStatus;
-    final bookable =
-        status != EventStatus.past &&
-        status != EventStatus.soldOut &&
-        status != EventStatus.draft;
-
     return Scaffold(
       backgroundColor: AppColors.canvas,
       body: CustomScrollView(
@@ -305,16 +300,15 @@ class EventDetailPage extends StatelessWidget {
       ),
       bottomNavigationBar: _BookBar(
         event: live,
-        enabled: bookable,
+        enabled: live.isBookable,
         onAddToCart: () {
-          final tier = live.seatTiers.isNotEmpty
-              ? live.seatTiers.first
-              : SeatTier(
-                  label: 'Plein tarif',
-                  price: live.bestPrice,
-                  remaining: live.remaining,
-                );
-          state.reservations.addToCart(live, tier);
+          final problem = state.reservations.addToCart(live, live.defaultOffer);
+          if (problem != null) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(problem)));
+            return;
+          }
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(

@@ -59,49 +59,60 @@ class _CartPageState extends State<CartPage> {
 
   double _subtotalOf(AppProviders state) => state.reservations.cartTotal;
 
-  double _totalOf(AppProviders state) =>
-      _isCard ? _subtotalOf(state) + kServiceFee : _subtotalOf(state);
+  bool _isFree(AppProviders state) => _subtotalOf(state) <= 0;
 
-  void _pay() {
+  double _feeOf(AppProviders state) =>
+      _isCard && !_isFree(state) ? kServiceFee : 0;
+
+  double _totalOf(AppProviders state) => _subtotalOf(state) + _feeOf(state);
+
+  void _fail(String message) {
+    setState(() => _paying = false);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: AppColors.danger),
+      );
+  }
+
+  Future<void> _pay() async {
     if (!(_form.currentState?.validate() ?? false)) return;
-    setState(() => _paying = true);
     final state = AppScope.of(context);
-    state.payment
-        .pay(
-          method: _method,
-          amount: _totalOf(state),
-          cardNumber: _card.text,
-          cardHolder: _holder.text,
-          phone: _phone.text,
-          carrier: _carrier,
-        )
-        .then((outcome) {
-          if (!mounted) return;
-          if (!outcome.isApproved && !outcome.isAwaitingOnSite) {
-            setState(() => _paying = false);
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(
-                  content: Text(outcome.message),
-                  backgroundColor: AppColors.danger,
-                ),
-              );
-            return;
-          }
-          final order = state.reservations.checkoutCart(
-            attendeeName: _holder.text.trim(),
-            paymentMethod: _method,
-            status: outcome.isAwaitingOnSite
-                ? BookingStatus.pending
-                : BookingStatus.confirmed,
-          );
-          setState(() {
-            _paying = false;
-            _order = order;
-            _step = order == null ? 0 : 2;
-          });
-        });
+    // Checked before charging: nobody pays for a seat that is gone.
+    final problem = state.reservations.cartProblem;
+    if (problem != null) return _fail(problem);
+    setState(() => _paying = true);
+
+    final free = _isFree(state);
+    final method = _method;
+    var status = BookingStatus.confirmed;
+    if (!free) {
+      final outcome = await state.payment.pay(
+        method: method,
+        amount: _totalOf(state),
+        cardNumber: _card.text,
+        cardHolder: _holder.text,
+        phone: _phone.text,
+        carrier: _carrier,
+      );
+      if (!mounted) return;
+      if (!outcome.isApproved && !outcome.isAwaitingOnSite) {
+        return _fail(outcome.message);
+      }
+      if (outcome.isAwaitingOnSite) status = BookingStatus.pending;
+    }
+
+    final order = state.reservations.checkoutCart(
+      attendeeName: _holder.text.trim(),
+      paymentMethod: free ? 'Gratuit' : method,
+      status: status,
+    );
+    if (order == null) return _fail('Ces places ne sont plus disponibles.');
+    setState(() {
+      _paying = false;
+      _order = order;
+      _step = 2;
+    });
   }
 
   @override
@@ -146,7 +157,7 @@ class _CartPageState extends State<CartPage> {
                             ),
                           _TotalsCard(
                             subtotal: _subtotalOf(state),
-                            fee: _isCard ? kServiceFee : 0,
+                            fee: _feeOf(state),
                             total: _totalOf(state),
                             seats: state.reservations.cartSeats,
                           ),
@@ -161,6 +172,7 @@ class _CartPageState extends State<CartPage> {
                 phone: _phone,
                 method: _method,
                 isCard: _isCard,
+                isFree: _isFree(state),
                 onMethod: (value) => setState(() => _method = value),
                 carrier: _carrier,
                 onCarrier: (value) => setState(() => _carrier = value),
@@ -177,7 +189,11 @@ class _CartPageState extends State<CartPage> {
             onBack: _step == 1 ? () => setState(() => _step = 0) : null,
             onNext: () async {
               if (_step == 0) {
+                final wasGuest = state.auth.isGuest;
                 if (!await Nav.requireAccount(context) || !mounted) return;
+                if (wasGuest) _holder.text = state.auth.displayName;
+                final problem = state.reservations.cartProblem;
+                if (problem != null) return _fail(problem);
                 setState(() => _step = 1);
               } else if (_step == 1) {
                 _pay();
@@ -298,13 +314,8 @@ class _CartLineCard extends StatelessWidget {
     );
   }
 
-  int _maxSeats(AppEvent event) {
-    final tier = event.seatTiers
-        .where((t) => t.label == line.tierLabel)
-        .toList();
-    final remaining = tier.isEmpty ? event.remaining : tier.first.remaining;
-    return remaining.clamp(1, 8);
-  }
+  int _maxSeats(AppEvent event) =>
+      event.availableIn(line.tierLabel).clamp(1, kMaxSeatsPerLine);
 }
 
 class _SeatStepper extends StatelessWidget {
@@ -486,6 +497,7 @@ class _PaymentForm extends StatelessWidget {
     required this.phone,
     required this.method,
     required this.isCard,
+    required this.isFree,
     required this.onMethod,
     required this.carrier,
     required this.onCarrier,
@@ -499,6 +511,7 @@ class _PaymentForm extends StatelessWidget {
   final TextEditingController phone;
   final String method;
   final bool isCard;
+  final bool isFree;
   final ValueChanged<String> onMethod;
   final String carrier;
   final ValueChanged<String> onCarrier;
@@ -519,44 +532,47 @@ class _PaymentForm extends StatelessWidget {
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 12),
-                Wrap(
-                  spacing: 7,
-                  runSpacing: 7,
-                  children: [
-                    for (final option in kPaymentMethods)
-                      GestureDetector(
-                        onTap: () => onMethod(option),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 160),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: method == option
-                                ? AppColors.primary
-                                : AppColors.surface,
-                            borderRadius: BorderRadius.circular(AppRadius.pill),
-                            border: Border.all(
+                if (!isFree)
+                  Wrap(
+                    spacing: 7,
+                    runSpacing: 7,
+                    children: [
+                      for (final option in kPaymentMethods)
+                        GestureDetector(
+                          onTap: () => onMethod(option),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
                               color: method == option
                                   ? AppColors.primary
-                                  : AppColors.hairline,
+                                  : AppColors.surface,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                              border: Border.all(
+                                color: method == option
+                                    ? AppColors.primary
+                                    : AppColors.hairline,
+                              ),
                             ),
-                          ),
-                          child: Text(
-                            option,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: method == option
-                                  ? Colors.white
-                                  : AppColors.ink,
+                            child: Text(
+                              option,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: method == option
+                                    ? Colors.white
+                                    : AppColors.ink,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
+                    ],
+                  ),
                 const SizedBox(height: 16),
                 const FieldLabel(label: 'Titulaire', required: true),
                 TextFormField(
@@ -570,7 +586,13 @@ class _PaymentForm extends StatelessWidget {
                     hintText: 'Ex: Yassine Ben Salem',
                   ),
                 ),
-                if (isCard) ...[
+                if (isFree) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'Panier gratuit : aucun paiement n\'est demandé.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ] else if (isCard) ...[
                   const SizedBox(height: 16),
                   const FieldLabel(label: 'Numéro de carte', required: true),
                   TextFormField(
@@ -730,7 +752,11 @@ class _OrderReceipt extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       '${bookings.length} événement(s) • '
-                      '${dt(order.total)} réglés par ${order.paymentMethod}',
+                      '${order.total <= 0
+                          ? 'gratuit'
+                          : bookings.any((b) => b.status == BookingStatus.pending)
+                          ? '${dt(order.total)} à régler sur place'
+                          : '${dt(order.total)} réglés par ${order.paymentMethod}'}',
                       style: const TextStyle(
                         fontSize: 11.5,
                         color: AppColors.inkSoft,
@@ -873,7 +899,7 @@ class _CartFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = switch (step) {
       0 => 'Passer au paiement',
-      1 => 'Payer ${dt(total)}',
+      1 => total <= 0 ? 'Confirmer la commande' : 'Payer ${dt(total)}',
       _ => 'Voir mes billets',
     };
 

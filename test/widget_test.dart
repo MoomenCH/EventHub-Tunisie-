@@ -61,6 +61,23 @@ void main() {
     expect(find.text('Rechercher un événement...'), findsOneWidget);
   });
 
+  testWidgets('a wrong password is refused and can be corrected', (
+    tester,
+  ) async {
+    final state = await bootApp(tester);
+    await tapAt(tester, find.text('Se connecter'));
+    final password = find.byType(TextFormField).last;
+
+    await tester.enterText(password, 'mauvais-mdp');
+    await tapAt(tester, find.widgetWithText(InkWell, 'Se connecter'));
+    expect(find.text('Email ou mot de passe incorrect'), findsOneWidget);
+    expect(state.auth.isSignedIn, isFalse);
+
+    await tester.enterText(password, 'eventhub2026');
+    await tapAt(tester, find.widgetWithText(InkWell, 'Se connecter'));
+    expect(state.auth.isSignedIn, isTrue);
+  });
+
   testWidgets('guest mode reaches the feed without an account', (tester) async {
     final state = await bootApp(tester);
 
@@ -262,9 +279,12 @@ void main() {
     expect(state.auth.isGuest, isFalse);
     expect(state.reservations.cart, hasLength(1));
 
-    await tapAt(tester, find.byTooltip('Mon panier'));
-    await tapAt(tester, find.byKey(const ValueKey('cart-checkout')));
+    // Back in the basket, straight to the payment, under the member's name.
     expect(find.text('Paiement groupé'), findsOneWidget);
+    expect(
+      find.widgetWithText(TextFormField, 'Yassine Ben Salem'),
+      findsOneWidget,
+    );
 
     await tester.enterText(
       find.widgetWithText(TextFormField, '•••• •••• •••• ••••'),
