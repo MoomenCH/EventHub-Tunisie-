@@ -267,6 +267,45 @@ void main() {
       expect(state.reviews.myReviews, isEmpty);
     });
 
+    test('favourites belong to the account that picked them', () {
+      final state = memberState();
+      expect(state.events.favourites, {'ev-malouf'});
+      state.events.toggleFavourite('ev-derby');
+
+      state.auth.signIn(email: 'amel@eventhub.tn', password: password);
+      expect(state.events.favourites, isEmpty);
+      expect(state.events.isFavourite('ev-derby'), isFalse);
+      state.events.toggleFavourite('ev-gala');
+
+      state.auth.signOut();
+      state.auth.signIn(email: AuthService.demoEmail, password: password);
+      expect(state.events.favourites, {'ev-malouf', 'ev-derby'});
+      state.auth.signIn(email: 'amel@eventhub.tn', password: password);
+      expect(state.events.favourites, {'ev-gala'});
+    });
+
+    test('guest favourites join the account they sign in to', () {
+      final state = AppProviders()..auth.signInAsGuest();
+      expect(state.events.favourites, isEmpty);
+      state.events.toggleFavourite('ev-derby');
+      expect(state.events.isFavourite('ev-derby'), isTrue);
+
+      state.auth.signIn(email: AuthService.demoEmail, password: password);
+      expect(state.events.favourites, {'ev-malouf', 'ev-derby'});
+    });
+
+    test('a guest who leaves takes their favourites and cart away', () {
+      final state = AppProviders()..auth.signInAsGuest();
+      final event = state.events.eventById('ev-derby')!;
+      state.events.toggleFavourite(event.id);
+      state.reservations.addToCart(event, event.seatTiers.first);
+
+      state.auth.signOut();
+      state.auth.signIn(email: 'amel@eventhub.tn', password: password);
+      expect(state.events.favourites, isEmpty);
+      expect(state.reservations.cart, isEmpty);
+    });
+
     test('the cart follows a guest who signs in, not the next member', () {
       final state = AppProviders()..auth.signInAsGuest();
       final event = state.events.eventById('ev-derby')!;

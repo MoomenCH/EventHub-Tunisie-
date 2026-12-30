@@ -117,12 +117,25 @@ class EventService {
     return matches;
   }
 
-  Set<String> get favourites => Set.unmodifiable(_db.favourites);
+  /// Favourites belong to an account; a guest (empty owner) has a temporary
+  /// list for the time of their visit.
+  Set<String> favouritesOf(String owner) =>
+      Set.unmodifiable(_db.favourites[owner] ?? const <String>{});
 
-  bool isFavourite(String eventId) => _db.favourites.contains(eventId);
+  bool isFavourite(String eventId, {required String owner}) =>
+      _db.favourites[owner]?.contains(eventId) ?? false;
 
-  void toggleFavourite(String eventId) {
-    if (!_db.favourites.remove(eventId)) _db.favourites.add(eventId);
+  void toggleFavourite(String eventId, {required String owner}) {
+    final list = _db.favourites.putIfAbsent(owner, () => <String>{});
+    if (!list.remove(eventId)) list.add(eventId);
+  }
+
+  /// Ends the guest's visit: their favourites join [owner] when they signed
+  /// in, and are forgotten when they left.
+  void closeGuestFavourites({required String owner}) {
+    final guest = _db.favourites.remove('');
+    if (guest == null || owner.isEmpty) return;
+    _db.favourites.putIfAbsent(owner, () => <String>{}).addAll(guest);
   }
 
   // ------------------------------------------------------------- organiser

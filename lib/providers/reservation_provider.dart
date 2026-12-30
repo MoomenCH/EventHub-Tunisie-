@@ -18,9 +18,10 @@ class ReservationProvider extends ChangeNotifier {
 
   String get _owner => auth.accountEmail;
 
-  /// A guest keeps their basket when they sign in to pay, but a member's
-  /// basket never leaks into the next session.
+  /// A guest keeps their basket when they sign in to pay, but no basket
+  /// survives a sign-out or leaks from a member into the next session.
   void _onSessionChanged() {
+    if (!auth.isSignedIn) clearCart();
     if (_cartOwner == _owner) return;
     if (_cartOwner.isNotEmpty) clearCart();
     _cartOwner = _owner;

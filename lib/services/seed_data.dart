@@ -344,8 +344,13 @@ final kSeedEvents = <AppEvent>[
   ),
 ];
 
-/// Owner of the seed tickets and reviews: the demo member account.
+/// Owner of the seed tickets, reviews and favourites: the demo member account.
 const _demoMember = 'moomen@eventhub.tn';
+
+/// Favourite event ids by account email.
+const kSeedFavourites = <String, Set<String>>{
+  _demoMember: {'ev-malouf'},
+};
 
 final kSeedBookings = <Booking>[
   Booking(

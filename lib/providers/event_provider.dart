@@ -6,12 +6,25 @@ import './auth_provider.dart';
 
 /// Catalogue queries plus the organiser's own events.
 class EventProvider extends ChangeNotifier {
-  EventProvider(this._service, {required this.auth});
+  EventProvider(this._service, {required this.auth}) {
+    auth.addListener(_onSessionChanged);
+  }
 
   final EventService _service;
   final AuthProvider auth;
 
   EventService get service => _service;
+
+  void _onSessionChanged() {
+    if (auth.isSignedIn && auth.isGuest) return;
+    _service.closeGuestFavourites(owner: auth.accountEmail);
+  }
+
+  @override
+  void dispose() {
+    auth.removeListener(_onSessionChanged);
+    super.dispose();
+  }
 
   String _city = 'Tunis';
   String _category = 'tous';
@@ -42,12 +55,13 @@ class EventProvider extends ChangeNotifier {
 
   AppEvent? eventById(String id) => _service.byId(id);
 
-  Set<String> get favourites => _service.favourites;
+  Set<String> get favourites => _service.favouritesOf(auth.accountEmail);
 
-  bool isFavourite(String eventId) => _service.isFavourite(eventId);
+  bool isFavourite(String eventId) =>
+      _service.isFavourite(eventId, owner: auth.accountEmail);
 
   void toggleFavourite(String eventId) {
-    _service.toggleFavourite(eventId);
+    _service.toggleFavourite(eventId, owner: auth.accountEmail);
     notifyListeners();
   }
 
