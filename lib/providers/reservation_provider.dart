@@ -45,10 +45,15 @@ class ReservationProvider extends ChangeNotifier {
 
   Booking? bookingById(String id) => _service.byId(id);
 
-  String? seatProblem(String eventId, String tierLabel, int seats) =>
-      _service.seatProblem(eventId, tierLabel, seats);
+  String? seatProblem(
+    String eventId,
+    String tierLabel,
+    int seats, {
+    bool atGate = false,
+  }) => _service.seatProblem(eventId, tierLabel, seats, atGate: atGate);
 
-  String? get cartProblem => _service.cartProblem;
+  String? cartProblem({bool atGate = false}) =>
+      _service.cartProblem(atGate: atGate);
 
   /// Returns null for a guest, or when the seats are no longer available.
   Booking? book({

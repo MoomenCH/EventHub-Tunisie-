@@ -34,6 +34,8 @@ class PaymentService {
   static bool isMobileMethod(String method) =>
       method == 'Konnect' || method == 'GDA';
 
+  static bool isAtGate(String method) => method == 'Paiement à l\'entrée';
+
   Future<PaymentResult> pay({
     required String method,
     required double amount,
@@ -52,7 +54,7 @@ class PaymentService {
       );
     }
 
-    if (method == 'Paiement à l\'entrée') {
+    if (isAtGate(method)) {
       return PaymentResult(
         status: PaymentStatus.awaitingOnSite,
         reference: _reference('SUR'),

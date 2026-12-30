@@ -263,6 +263,57 @@ void main() {
       expect(tier(state, 'Balcon').remaining, 0);
     });
 
+    test('unpaid gate seats go back on sale 30 minutes before the start', () {
+      final state = memberState();
+      final remaining = live(state).remaining;
+      final held = take(state, 'Balcon', 7, status: BookingStatus.pending)!;
+      final service = state.reservations.service;
+      final start = live(state).startsAt;
+
+      service.releaseExpiredHolds(
+        now: start.subtract(const Duration(minutes: 31)),
+      );
+      expect(live(state).held, 7);
+
+      service.releaseExpiredHolds(
+        now: start.subtract(const Duration(minutes: 30)),
+      );
+      expect(
+        state.reservations.bookingById(held.id)!.status,
+        BookingStatus.cancelled,
+      );
+      expect(live(state).held, 0);
+      expect(live(state).remaining, remaining);
+      expect(tier(state, 'Balcon').remaining, 7);
+      expect(state.reservations.confirmBooking(held.id), isFalse);
+    });
+
+    test('an event about to start no longer takes gate payments', () {
+      final state = organizerState();
+      final draft = state.events.publishEvent(
+        title: 'Match amical',
+        tagline: '',
+        categoryKey: 'sportif',
+        city: 'Tunis',
+        venue: 'Stade municipal',
+        startsAt: DateTime.now().add(const Duration(minutes: 20)),
+        price: 5,
+        capacity: 10,
+        description: 'Match amical.',
+      );
+      signInAsAdmin(state);
+      state.events.validateEvent(draft.id);
+      Booking? take(BookingStatus status) => state.reservations.book(
+        event: draft,
+        tier: draft.seatTiers.first,
+        seats: 1,
+        attendeeName: 'Test',
+        status: status,
+      );
+      expect(take(BookingStatus.pending), isNull);
+      expect(take(BookingStatus.confirmed), isNotNull);
+    });
+
     test('past and unvalidated events cannot be booked', () {
       final state = memberState();
       for (final eventId in ['ev-nuit-du-sahel', 'ev-spectacle-souk']) {
@@ -303,7 +354,7 @@ void main() {
       expect(take(state, 'Balcon', 4), isNotNull);
 
       final count = state.reservations.allBookings.length;
-      expect(state.reservations.cartProblem, contains('plus que 3 places'));
+      expect(state.reservations.cartProblem(), contains('plus que 3 places'));
       expect(
         state.reservations.checkoutCart(
           attendeeName: 'Test',

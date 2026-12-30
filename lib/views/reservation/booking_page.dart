@@ -99,6 +99,7 @@ class _PaymentScreenState extends State<BookingPage> {
       widget.event.id,
       _tier.label,
       _seats,
+      atGate: !_isFree && PaymentService.isAtGate(_method),
     );
     if (problem != null) return _fail(problem);
     setState(() => _paying = true);
@@ -916,8 +917,9 @@ class _PaymentStep extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   method == 'Paiement à l\'entrée'
-                      ? 'Vous réglerez sur place au contrôle. EventHub bloque '
-                            'les places pendant 30 minutes.'
+                      ? 'Vous réglerez sur place au contrôle, au plus tard '
+                            '${kGateHoldMargin.inMinutes} minutes avant le début. '
+                            'Passé ce délai, les places sont remises en vente.'
                       : 'Vous recevrez une demande de confirmation sur votre '
                             'compte $method pour valider le paiement.',
                   style: Theme.of(context).textTheme.bodySmall,
@@ -1460,6 +1462,16 @@ class TicketCard extends StatelessWidget {
                         color: AppColors.primary,
                       ),
                     ),
+                    if (booking.status == BookingStatus.pending) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        'avant ${timeLabel(event.gateDeadline)}, le jour même',
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: AppColors.warning,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 3),
                     Text(
                       booking.attendeeName,

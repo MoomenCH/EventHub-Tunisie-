@@ -7,6 +7,9 @@ import './geo.dart';
 /// Most seats one member may take in a single category.
 const kMaxSeatsPerLine = 8;
 
+/// Seats to be paid at the gate are given back this long before the start.
+const kGateHoldMargin = Duration(minutes: 30);
+
 enum EventStatus { draft, open, almostFull, soldOut, past }
 
 class EventCategory {
@@ -139,6 +142,9 @@ class AppEvent {
     EventStatus.past => 'Terminé',
     EventStatus.open => 'Disponible',
   };
+
+  /// Last moment to pay at the gate before the seats go back on sale.
+  DateTime get gateDeadline => startsAt.subtract(kGateHoldMargin);
 
   bool get isBookable => switch (effectiveStatus) {
     EventStatus.open || EventStatus.almostFull => true,

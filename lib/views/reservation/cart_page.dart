@@ -79,7 +79,9 @@ class _CartPageState extends State<CartPage> {
     if (!(_form.currentState?.validate() ?? false)) return;
     final state = AppScope.of(context);
     // Checked before charging: nobody pays for a seat that is gone.
-    final problem = state.reservations.cartProblem;
+    final problem = state.reservations.cartProblem(
+      atGate: !_isFree(state) && PaymentService.isAtGate(_method),
+    );
     if (problem != null) return _fail(problem);
     setState(() => _paying = true);
 
@@ -192,7 +194,7 @@ class _CartPageState extends State<CartPage> {
                 final wasGuest = state.auth.isGuest;
                 if (!await Nav.requireAccount(context) || !mounted) return;
                 if (wasGuest) _holder.text = state.auth.displayName;
-                final problem = state.reservations.cartProblem;
+                final problem = state.reservations.cartProblem();
                 if (problem != null) return _fail(problem);
                 setState(() => _step = 1);
               } else if (_step == 1) {
