@@ -83,8 +83,9 @@ class ReservationProvider extends ChangeNotifier {
     return changed;
   }
 
+  /// Payment received at the gate by the organiser of the event.
   bool confirmBooking(String bookingId) {
-    final changed = _service.confirm(bookingId);
+    final changed = _service.confirm(bookingId, auth.user);
     if (changed) notifyListeners();
     return changed;
   }

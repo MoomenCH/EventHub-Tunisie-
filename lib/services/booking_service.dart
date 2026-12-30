@@ -168,12 +168,15 @@ class BookingService {
     return true;
   }
 
-  bool confirm(String bookingId) {
+  /// Records a payment made at the gate. Reserved to the organiser of the
+  /// event.
+  bool confirm(String bookingId, UserAccount? user) {
     releaseExpiredHolds();
     final index = _db.bookings.indexWhere((b) => b.id == bookingId);
     if (index == -1) return false;
     final booking = _db.bookings[index];
     if (booking.status != BookingStatus.pending) return false;
+    if (!_events.canModify(booking.eventId, user)) return false;
     _db.bookings[index] = booking.copyWith(status: BookingStatus.confirmed);
     _events.moveSeats(
       booking.eventId,

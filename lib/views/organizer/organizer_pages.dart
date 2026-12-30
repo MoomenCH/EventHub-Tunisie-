@@ -1440,6 +1440,42 @@ class ManageEventPage extends StatelessWidget {
 
   final AppEvent event;
 
+  Future<void> _collect(BuildContext context, Booking booking) async {
+    final state = AppScope.of(context);
+    final paid = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirmer l\'encaissement'),
+        content: Text(
+          '${booking.attendeeName} a réglé ${dt(booking.total)} sur place ?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Paiement reçu'),
+          ),
+        ],
+      ),
+    );
+    if (paid != true || !context.mounted) return;
+    final done = state.reservations.confirmBooking(booking.id);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            done
+                ? 'Réservation ${booking.ref} encaissée.'
+                : 'Cette réservation ne peut plus être encaissée.',
+          ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -1448,6 +1484,9 @@ class ManageEventPage extends StatelessWidget {
         .where(
           (b) => b.eventId == live.id && b.status != BookingStatus.cancelled,
         )
+        .toList();
+    final unpaid = buyers
+        .where((b) => b.status == BookingStatus.pending)
         .toList();
 
     return Scaffold(
@@ -1573,6 +1612,58 @@ class ManageEventPage extends StatelessWidget {
                 ],
               ),
             ),
+          if (unpaid.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            SectionHeader(
+              title: 'À encaisser à l\'entrée',
+              action: Tag(label: '${unpaid.length}', dense: true),
+            ),
+            const SizedBox(height: 10),
+            AppCard(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              child: Column(
+                children: [
+                  for (final booking in unpaid)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${booking.attendeeName} • ${dt(booking.total)}',
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  '${booking.tierLabel} • ${booking.ref}',
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    color: AppColors.inkSoft,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          PrimaryButton(
+                            key: ValueKey('collect-${booking.id}'),
+                            label: 'Encaisser',
+                            expand: false,
+                            compact: true,
+                            onPressed: () => _collect(context, booking),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           SectionHeader(
             title: 'Derniers acheteurs',

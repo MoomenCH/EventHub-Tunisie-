@@ -1,11 +1,12 @@
 import 'package:eventhub_tunisie/main.dart';
+import 'package:eventhub_tunisie/models/models.dart' show BookingStatus;
 import 'package:eventhub_tunisie/providers/app_providers.dart';
 import 'package:eventhub_tunisie/widgets/common.dart' show AppBottomNav;
 import 'package:eventhub_tunisie/widgets/event_card.dart' show EventCard;
 import 'package:eventhub_tunisie/views/home/event_detail_page.dart'
     show EventDetailPage;
 import 'package:eventhub_tunisie/views/organizer/organizer_pages.dart'
-    show CreateEventPage;
+    show CreateEventPage, ManageEventPage;
 import 'package:eventhub_tunisie/views/user/profile_page.dart' show ProfilePage;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -319,6 +320,41 @@ void main() {
     await tapAt(tester, find.text('Plus tard'));
     expect(find.byType(EventDetailPage), findsOneWidget);
     expect(state.auth.isGuest, isTrue);
+  });
+
+  testWidgets('an organiser collects a payment made at the gate', (
+    tester,
+  ) async {
+    final state = await bootApp(tester);
+    state.auth.signIn(
+      email: 'organisateur@eventhub.tn',
+      password: 'eventhub2026',
+    );
+    final event = state.events.eventById('ev-gala')!;
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => ManageEventPage(event: event),
+          ),
+        );
+    await tester.pumpAndSettle();
+
+    final collect = find.byKey(const ValueKey('collect-bk-gala'));
+    await tester.dragUntilVisible(
+      collect,
+      find.byType(ListView).last,
+      const Offset(0, -200),
+    );
+    await tapAt(tester, collect);
+    await tapAt(tester, find.text('Paiement reçu'));
+
+    expect(collect, findsNothing);
+    expect(
+      state.reservations.bookingById('bk-gala')!.status,
+      BookingStatus.confirmed,
+    );
+    expect(state.events.eventById('ev-gala')!.sold, event.sold + 2);
   });
 
   testWidgets('a member flags an event from its detail page', (tester) async {

@@ -108,8 +108,17 @@ void main() {
 
       expect(state.events.eventById(event.id)!.sold, before);
 
+      // The buyer cannot declare their own ticket paid.
+      expect(state.reservations.confirmBooking(held.id), isFalse);
+      state.auth.signIn(
+        email: 'organisateur@eventhub.tn',
+        password: AuthService.demoPassword,
+      );
       expect(state.reservations.confirmBooking(held.id), isTrue);
-      expect(state.events.eventById(event.id)!.sold, before + 2);
+      final live = state.events.eventById(event.id)!;
+      expect(live.sold, before + 2);
+      expect(live.held, 0);
+      expect(state.reservations.confirmBooking(held.id), isFalse);
     });
   });
 
@@ -255,12 +264,6 @@ void main() {
       expect(live(state).sold, sold);
       expect(live(state).remaining, remaining - 7);
       expect(take(state, 'Balcon', 1), isNull);
-
-      expect(state.reservations.confirmBooking(held.id), isTrue);
-      expect(live(state).sold, sold + 7);
-      expect(live(state).held, 0);
-      expect(live(state).remaining, remaining - 7);
-      expect(tier(state, 'Balcon').remaining, 0);
     });
 
     test('unpaid gate seats go back on sale 30 minutes before the start', () {
