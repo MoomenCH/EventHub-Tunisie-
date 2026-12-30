@@ -254,6 +254,15 @@ void main() {
     expect(find.text('Mon Panier'), findsOneWidget);
     expect(find.byKey(const ValueKey('cart-checkout')), findsOneWidget);
 
+    // Tickets belong to an account: the guest signs in and keeps the cart.
+    await tapAt(tester, find.byKey(const ValueKey('cart-checkout')));
+    expect(find.text('Connectez-vous pour réserver'), findsOneWidget);
+    await tapAt(tester, find.widgetWithText(FilledButton, 'Se connecter'));
+    await tapAt(tester, find.widgetWithText(InkWell, 'Se connecter'));
+    expect(state.auth.isGuest, isFalse);
+    expect(state.reservations.cart, hasLength(1));
+
+    await tapAt(tester, find.byTooltip('Mon panier'));
     await tapAt(tester, find.byKey(const ValueKey('cart-checkout')));
     expect(find.text('Paiement groupé'), findsOneWidget);
 
@@ -271,6 +280,25 @@ void main() {
     expect(find.text('Commande confirmée'), findsOneWidget);
     expect(find.textContaining('CMD-'), findsWidgets);
     expect(state.reservations.cart, isEmpty);
+  });
+
+  testWidgets('a guest is asked to sign in before booking', (tester) async {
+    final state = await bootApp(tester);
+    await tapAt(tester, find.text("Continuer en tant qu'invité"));
+    await tapAt(tester, find.text('Réservations'));
+    expect(
+      find.text('Connectez-vous pour retrouver vos billets.'),
+      findsOneWidget,
+    );
+
+    await tapAt(tester, find.text('Accueil'));
+    await tapAt(tester, find.byType(EventCard).first);
+    await tapAt(tester, find.text('Réserver'));
+    expect(find.text('Connectez-vous pour réserver'), findsOneWidget);
+
+    await tapAt(tester, find.text('Plus tard'));
+    expect(find.byType(EventDetailPage), findsOneWidget);
+    expect(state.auth.isGuest, isTrue);
   });
 
   testWidgets('a member flags an event from its detail page', (tester) async {

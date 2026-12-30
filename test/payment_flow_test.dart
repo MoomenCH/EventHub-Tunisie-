@@ -1,10 +1,20 @@
 import 'package:eventhub_tunisie/models/models.dart';
 import 'package:eventhub_tunisie/providers/app_providers.dart';
+import 'package:eventhub_tunisie/services/auth_service.dart';
 import 'package:eventhub_tunisie/views/reservation/booking_page.dart';
 import 'package:eventhub_tunisie/views/reservation/cart_page.dart';
 import 'package:eventhub_tunisie/widgets/common.dart' show PrimaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+AppProviders _memberState() {
+  final state = AppProviders();
+  state.auth.signIn(
+    email: AuthService.demoEmail,
+    password: AuthService.demoPassword,
+  );
+  return state;
+}
 
 void main() {
   Future<void> open(
@@ -49,7 +59,7 @@ void main() {
     WidgetTester tester, {
     bool free = false,
   }) async {
-    final state = AppProviders();
+    final state = _memberState();
     final event = free
         ? state.events.publishEvent(
             title: 'Concert gratuit',
@@ -146,7 +156,7 @@ void main() {
 
   for (final method in ['Konnect', 'GDA']) {
     testWidgets('the cart can be paid with $method', (tester) async {
-      final state = AppProviders();
+      final state = _memberState();
       final event = state.events.eventById('ev-derby')!;
       state.reservations.addToCart(event, event.seatTiers.first);
       await open(tester, state, const CartPage());

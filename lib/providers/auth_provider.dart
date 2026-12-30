@@ -10,6 +10,9 @@ class AuthProvider extends ChangeNotifier {
   final AuthService _service;
 
   UserAccount? get user => _service.session;
+
+  /// Email that owns the tickets and reviews; empty for a guest.
+  String get accountEmail => _service.session?.email ?? '';
   bool get isSignedIn => _service.isSignedIn;
   bool get isGuest => _service.isGuest;
   bool get isOrganizer => _service.session?.role == UserRole.organizer;

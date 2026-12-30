@@ -344,10 +344,14 @@ final kSeedEvents = <AppEvent>[
   ),
 ];
 
+/// Owner of the seed tickets and reviews: the demo member account.
+const _demoMember = 'moomen@eventhub.tn';
+
 final kSeedBookings = <Booking>[
   Booking(
     id: 'bk-carthage',
     ref: 'EVN-2026-CART',
+    ownerEmail: _demoMember,
     eventId: 'ev-carthage',
     tierLabel: '2 places (Grande Supérieure)',
     seats: 2,
@@ -360,6 +364,7 @@ final kSeedBookings = <Booking>[
   Booking(
     id: 'bk-beach',
     ref: 'EVN-2026-MARS',
+    ownerEmail: _demoMember,
     eventId: 'ev-beach',
     tierLabel: '1 place (Accès VIP Lounge)',
     seats: 1,
@@ -372,6 +377,7 @@ final kSeedBookings = <Booking>[
   Booking(
     id: 'bk-gala',
     ref: 'EVN-2026-GALA',
+    ownerEmail: _demoMember,
     eventId: 'ev-gala',
     tierLabel: '2 places (Table partenaire)',
     seats: 2,
@@ -384,6 +390,7 @@ final kSeedBookings = <Booking>[
   Booking(
     id: 'bk-malouf-past',
     ref: 'EVN-2025-MALOUF',
+    ownerEmail: _demoMember,
     eventId: 'ev-malouf',
     tierLabel: '2 places (Jardin)',
     seats: 2,
@@ -396,6 +403,7 @@ final kSeedBookings = <Booking>[
   Booking(
     id: 'bk-sahel-past',
     ref: 'EVN-2025-SAH3L',
+    ownerEmail: _demoMember,
     eventId: 'ev-nuit-du-sahel',
     tierLabel: '3 places (Accès libre)',
     seats: 3,
@@ -408,6 +416,7 @@ final kSeedBookings = <Booking>[
   Booking(
     id: 'bk-trail-past',
     ref: 'EVN-2025-TRA1L',
+    ownerEmail: _demoMember,
     eventId: 'ev-trail-dorsale',
     tierLabel: '1 place (42 km)',
     seats: 1,
@@ -469,7 +478,7 @@ final kSeedReviews = <Review>[
     createdAt: _at(-2, 16, 20),
     themes: ['Ambiance', 'Accès & Logistique'],
     helpful: 9,
-    isMine: true,
+    ownerEmail: _demoMember,
   ),
   Review(
     id: 'rv-mine-malouf',
@@ -482,7 +491,7 @@ final kSeedReviews = <Review>[
     createdAt: _at(-132, 23, 5),
     themes: ['Son & Acoustique', 'Lieu d\'exception'],
     helpful: 31,
-    isMine: true,
+    ownerEmail: _demoMember,
   ),
   Review(
     id: 'rv-derby',

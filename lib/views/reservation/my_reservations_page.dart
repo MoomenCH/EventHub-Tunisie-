@@ -590,6 +590,7 @@ class _EmptyReservations extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final guest = AppScope.of(context).auth.isGuest;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -617,7 +618,9 @@ class _EmptyReservations extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              upcoming
+              guest
+                  ? 'Connectez-vous pour retrouver vos billets.'
+                  : upcoming
                   ? 'Réservez votre première place pour un festival, un match '
                         'ou une pièce de théâtre.'
                   : 'Vos événements terminés apparaîtront ici, avec la '

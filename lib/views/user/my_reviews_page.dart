@@ -160,6 +160,7 @@ class ReviewTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    final mine = state.reviews.isMine(review);
     final event = showEvent ? state.events.eventById(review.eventId) : null;
 
     return AppCard(
@@ -169,11 +170,11 @@ class ReviewTile extends StatelessWidget {
           Row(
             children: [
               Avatar(
-                initials: review.isMine
+                initials: mine
                     ? (state.auth.user?.initials ?? 'YS')
                     : review.author.characters.take(2).toString(),
                 size: 34,
-                color: review.isMine ? AppColors.primary : AppColors.info,
+                color: mine ? AppColors.primary : AppColors.info,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -181,7 +182,7 @@ class ReviewTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      review.isMine ? 'Vous' : review.author,
+                      mine ? 'Vous' : review.author,
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,

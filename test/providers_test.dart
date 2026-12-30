@@ -3,10 +3,20 @@ import 'package:eventhub_tunisie/providers/app_providers.dart';
 import 'package:eventhub_tunisie/services/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Providers with the demo member signed in, as booking needs an account.
+AppProviders memberState() {
+  final state = AppProviders();
+  state.auth.signIn(
+    email: AuthService.demoEmail,
+    password: AuthService.demoPassword,
+  );
+  return state;
+}
+
 void main() {
   group('BookingService', () {
     test('book() adds a booking and consumes seats', () {
-      final state = AppProviders();
+      final state = memberState();
       final event = state.events.eventById('ev-carthage')!;
       final before = event.sold;
       final tier = event.seatTiers.first;
@@ -16,7 +26,7 @@ void main() {
         tier: tier,
         seats: 2,
         attendeeName: 'Yassine Ben Salem',
-      );
+      )!;
 
       final live = state.events.eventById(event.id)!;
       expect(live.sold, before + 2);
@@ -30,7 +40,7 @@ void main() {
     });
 
     test('cancelling a confirmed booking releases its seats', () {
-      final state = AppProviders();
+      final state = memberState();
       final confirmed = state.reservations.allBookings.firstWhere(
         (b) => b.status == BookingStatus.confirmed,
       );
@@ -51,7 +61,7 @@ void main() {
     });
 
     test('cancelling a pending hold leaves the sold count untouched', () {
-      final state = AppProviders();
+      final state = memberState();
       final pending = state.reservations.cancellableBookings.first;
       final event = state.events.eventById(pending.eventId)!;
       final before = event.sold;
@@ -62,7 +72,7 @@ void main() {
     });
 
     test('a pending booking is held, not sold, until payment', () {
-      final state = AppProviders();
+      final state = memberState();
       final event = state.events.eventById('ev-carthage')!;
       final before = event.sold;
 
@@ -72,7 +82,7 @@ void main() {
         seats: 2,
         attendeeName: 'Amel',
         status: BookingStatus.pending,
-      );
+      )!;
 
       expect(state.events.eventById(event.id)!.sold, before);
 
@@ -83,7 +93,7 @@ void main() {
 
   group('Cart and orders', () {
     test('adding the same tier twice merges into one line', () {
-      final state = AppProviders();
+      final state = memberState();
       final event = state.events.eventById('ev-carthage')!;
       final tier = event.seatTiers.first;
 
@@ -96,7 +106,7 @@ void main() {
     });
 
     test('a stepper brought back to zero removes the line', () {
-      final state = AppProviders();
+      final state = memberState();
       final event = state.events.eventById('ev-carthage')!;
       final tier = event.seatTiers.first;
       state.reservations.addToCart(event, tier);
@@ -107,7 +117,7 @@ void main() {
     });
 
     test('checking out books every line under one order reference', () {
-      final state = AppProviders();
+      final state = memberState();
       final events = state.events.visibleEvents
           .where((e) => e.seatTiers.isNotEmpty && !e.isSoldOut)
           .take(2)
@@ -143,7 +153,7 @@ void main() {
     });
 
     test('an empty cart cannot be turned into an order', () {
-      final state = AppProviders();
+      final state = memberState();
       expect(
         state.reservations.checkoutCart(
           attendeeName: 'Yassine Ben Salem',
@@ -155,7 +165,7 @@ void main() {
     });
 
     test('a pay-on-site order holds the seats without selling them', () {
-      final state = AppProviders();
+      final state = memberState();
       final event = state.events.visibleEvents.firstWhere(
         (e) => e.seatTiers.isNotEmpty && !e.isSoldOut,
       );
@@ -174,6 +184,101 @@ void main() {
         BookingStatus.pending,
       );
       expect(state.events.eventById(event.id)!.sold, soldBefore);
+    });
+  });
+
+  group('Ticket ownership', () {
+    const password = AuthService.demoPassword;
+
+    Booking? bookDerby(AppProviders state) {
+      final event = state.events.eventById('ev-derby')!;
+      return state.reservations.book(
+        event: event,
+        tier: event.seatTiers.first,
+        seats: 1,
+        attendeeName: 'Test',
+      );
+    }
+
+    test('a guest sees no ticket and cannot book', () {
+      final state = AppProviders()..auth.signInAsGuest();
+      final event = state.events.eventById('ev-derby')!;
+
+      expect(state.reservations.upcomingBookings, isEmpty);
+      expect(state.reservations.pastBookings, isEmpty);
+      expect(state.reviews.myReviews, isEmpty);
+      expect(state.reviews.reviewableEvents, isEmpty);
+
+      expect(bookDerby(state), isNull);
+      state.reservations.addToCart(event, event.seatTiers.first);
+      expect(
+        state.reservations.checkoutCart(
+          attendeeName: 'Invité',
+          paymentMethod: 'Carte bancaire',
+        ),
+        isNull,
+      );
+      expect(state.reservations.cart, hasLength(1));
+      expect(state.events.eventById(event.id)!.sold, event.sold);
+    });
+
+    test('each account only sees its own tickets and orders', () {
+      final state = memberState();
+      final memberTickets = state.reservations.activeBookingCount;
+      expect(memberTickets, greaterThan(0));
+
+      state.auth.signIn(email: 'amel@eventhub.tn', password: password);
+      expect(state.reservations.activeBookingCount, 0);
+      final event = state.events.eventById('ev-derby')!;
+      state.reservations.addToCart(event, event.seatTiers.first);
+      state.reservations.checkoutCart(
+        attendeeName: 'Amel',
+        paymentMethod: 'Carte bancaire',
+      );
+      expect(state.reservations.activeBookingCount, 1);
+      expect(state.reservations.orders, hasLength(1));
+
+      state.auth.signIn(email: AuthService.demoEmail, password: password);
+      expect(state.reservations.activeBookingCount, memberTickets);
+      expect(state.reservations.orders, isEmpty);
+
+      state.auth.signIn(email: ' Amel@EventHub.tn ', password: password);
+      expect(state.reservations.activeBookingCount, 1);
+    });
+
+    test('nobody cancels the ticket of someone else', () {
+      final state = memberState();
+      final ticket = bookDerby(state)!;
+
+      state.auth.signIn(email: 'amel@eventhub.tn', password: password);
+      expect(state.reservations.cancelBooking(ticket.id), isFalse);
+      expect(
+        state.reservations.bookingById(ticket.id)!.status,
+        BookingStatus.confirmed,
+      );
+    });
+
+    test('a review only counts for the account that wrote it', () {
+      final state = memberState();
+      expect(state.reviews.hasReviewed('ev-beach'), isTrue);
+
+      state.auth.signIn(email: 'amel@eventhub.tn', password: password);
+      expect(state.reviews.hasReviewed('ev-beach'), isFalse);
+      expect(state.reviews.myReviews, isEmpty);
+    });
+
+    test('the cart follows a guest who signs in, not the next member', () {
+      final state = AppProviders()..auth.signInAsGuest();
+      final event = state.events.eventById('ev-derby')!;
+      state.reservations.addToCart(event, event.seatTiers.first);
+
+      state.auth.signIn(email: AuthService.demoEmail, password: password);
+      expect(state.reservations.cart, hasLength(1));
+      state.auth.switchRole(UserRole.organizer);
+      expect(state.reservations.cart, hasLength(1));
+
+      state.auth.signOut();
+      expect(state.reservations.cart, isEmpty);
     });
   });
 
@@ -371,7 +476,7 @@ void main() {
 
   group('ReviewService', () {
     test('a published review lifts the event rating', () {
-      final state = AppProviders();
+      final state = memberState();
       final event = state.events.eventById('ev-derby')!;
       final before = state.events.ratingOf(event);
 
@@ -388,7 +493,7 @@ void main() {
     });
 
     test('each published review gets its own id', () {
-      final state = AppProviders();
+      final state = memberState();
       for (final eventId in ['ev-derby', 'ev-carthage']) {
         state.reviews.addReview(
           eventId: eventId,
@@ -399,23 +504,23 @@ void main() {
       }
       final carthage = state.reviews
           .reviewsFor('ev-carthage')
-          .firstWhere((r) => r.isMine);
+          .firstWhere(state.reviews.isMine);
       final derby = state.reviews
           .reviewsFor('ev-derby')
-          .firstWhere((r) => r.isMine);
+          .firstWhere(state.reviews.isMine);
       expect(carthage.id, isNot(derby.id));
 
       state.reviews.markHelpful(carthage.id);
       bool marked(String eventId) => state.reviews
           .reviewsFor(eventId)
-          .firstWhere((r) => r.isMine)
+          .firstWhere(state.reviews.isMine)
           .markedHelpful;
       expect(marked('ev-carthage'), isTrue);
       expect(marked('ev-derby'), isFalse);
     });
 
     test('an event can only be reviewed once by the signed-in member', () {
-      final state = AppProviders();
+      final state = memberState();
       expect(state.reviews.reviewableEvents, isNotEmpty);
       final first = state.reviews.reviewableEvents.first;
 

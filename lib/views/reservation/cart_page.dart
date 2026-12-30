@@ -175,8 +175,9 @@ class _CartPageState extends State<CartPage> {
             busy: _paying,
             enabled: _step != 0 || cart.isNotEmpty,
             onBack: _step == 1 ? () => setState(() => _step = 0) : null,
-            onNext: () {
+            onNext: () async {
               if (_step == 0) {
+                if (!await Nav.requireAccount(context) || !mounted) return;
                 setState(() => _step = 1);
               } else if (_step == 1) {
                 _pay();

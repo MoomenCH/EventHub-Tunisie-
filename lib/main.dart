@@ -11,6 +11,7 @@ import './views/home/event_detail_page.dart';
 import './views/user/my_reviews_page.dart';
 import './views/user/admin_page.dart';
 import './theme/app_theme.dart';
+import './widgets/account_prompt.dart';
 
 void main() {
   runApp(EventHubApp(providers: AppProviders()));
@@ -69,7 +70,24 @@ class Nav {
     return push<AppEvent>(context, EventDetailPage(event: event));
   }
 
-  static Future<Booking?> toPayment(BuildContext context, AppEvent event) {
+  /// Tickets belong to an account: a guest is invited to sign in first.
+  static Future<bool> requireAccount(BuildContext context) async {
+    if (!AppScope.of(context).auth.isGuest) return true;
+    final signIn = await showDialog<bool>(
+      context: context,
+      builder: (_) => const AccountPrompt(),
+    );
+    if (signIn == true && context.mounted) {
+      await push<void>(context, const LoginPage());
+    }
+    return false;
+  }
+
+  static Future<Booking?> toPayment(
+    BuildContext context,
+    AppEvent event,
+  ) async {
+    if (!await requireAccount(context) || !context.mounted) return null;
     return push<Booking>(context, BookingPage(event: event));
   }
 

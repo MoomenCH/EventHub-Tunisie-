@@ -3,6 +3,9 @@ import './demo_database.dart';
 import './event_service.dart';
 
 /// Seat reservations: who holds how many places, and what happens on cancel.
+///
+/// Every ticket belongs to an account, identified by its email. A guest has an
+/// empty email, so they own nothing and cannot book.
 class BookingService {
   BookingService(this._db, this._events);
 
@@ -21,10 +24,14 @@ class BookingService {
   List<Booking> forEvent(String eventId) =>
       _db.bookings.where((b) => b.eventId == eventId).toList();
 
-  List<Booking> _byTiming({required bool upcoming}) {
+  Iterable<Booking> _ownedBy(String owner) => owner.isEmpty
+      ? const <Booking>[]
+      : _db.bookings.where((b) => b.ownerEmail == owner);
+
+  List<Booking> _byTiming(String owner, {required bool upcoming}) {
     final now = DateTime.now();
     final list =
-        _db.bookings.where((b) {
+        _ownedBy(owner).where((b) {
           if (b.status == BookingStatus.cancelled) return false;
           final event = _db.eventById(b.eventId);
           if (event == null) return false;
@@ -39,19 +46,22 @@ class BookingService {
     return list;
   }
 
-  List<Booking> get upcoming => _byTiming(upcoming: true);
+  List<Booking> upcomingFor(String owner) => _byTiming(owner, upcoming: true);
 
-  List<Booking> get past => _byTiming(upcoming: false);
+  List<Booking> pastFor(String owner) => _byTiming(owner, upcoming: false);
 
-  int get activeCount => upcoming.length + past.length;
+  int activeCountFor(String owner) =>
+      upcomingFor(owner).length + pastFor(owner).length;
 
-  List<Booking> get cancellable =>
-      _db.bookings.where((b) => b.isCancellable).toList();
+  List<Booking> cancellableFor(String owner) =>
+      _ownedBy(owner).where((b) => b.isCancellable).toList();
 
-  int get ticketsAttended =>
-      _db.bookings.where((b) => b.status == BookingStatus.validated).length;
+  int ticketsAttendedFor(String owner) =>
+      _ownedBy(owner).where((b) => b.status == BookingStatus.validated).length;
 
-  Booking book({
+  /// Returns null when there is no account to attach the ticket to.
+  Booking? book({
+    required String owner,
     required AppEvent event,
     required SeatTier tier,
     required int seats,
@@ -59,12 +69,14 @@ class BookingService {
     BookingStatus status = BookingStatus.confirmed,
     String orderId = '',
   }) {
+    if (owner.isEmpty) return null;
     _db.bookingCounter += 1;
     final code = event.title.replaceAll(RegExp(r'[^A-Za-z]'), '').toUpperCase();
     final prefix = code.substring(0, code.length < 4 ? code.length : 4);
     final booking = Booking(
       id: 'bk-${_db.bookingCounter}',
       ref: 'EVN-${DateTime.now().year}-$prefix${_db.bookingCounter}',
+      ownerEmail: owner,
       eventId: event.id,
       tierLabel: '$seats place${seats > 1 ? 's' : ''} (${tier.label})',
       seats: seats,
@@ -80,10 +92,12 @@ class BookingService {
     return booking;
   }
 
-  bool cancel(String bookingId) {
+  /// Only the holder of a ticket may cancel it.
+  bool cancel(String bookingId, {required String owner}) {
     final index = _db.bookings.indexWhere((b) => b.id == bookingId);
     if (index == -1) return false;
     final booking = _db.bookings[index];
+    if (owner.isEmpty || booking.ownerEmail != owner) return false;
     _db.bookings[index] = booking.copyWith(status: BookingStatus.cancelled);
     if (booking.status != BookingStatus.pending) {
       _events.releaseSeats(booking.eventId, booking.seats);
@@ -105,7 +119,9 @@ class BookingService {
 
   List<CartLine> get cart => List.unmodifiable(_db.cart);
 
-  List<Order> get orders => List.unmodifiable(_db.orders);
+  List<Order> ordersFor(String owner) => owner.isEmpty
+      ? const <Order>[]
+      : _db.orders.where((o) => o.ownerEmail == owner).toList();
 
   int get cartSeats => _db.cart.fold(0, (sum, line) => sum + line.seats);
 
@@ -160,11 +176,12 @@ class BookingService {
   /// One payment for the whole basket: every line becomes a booking that
   /// shares the same order reference.
   Order? checkout({
+    required String owner,
     required String attendeeName,
     required String paymentMethod,
     BookingStatus status = BookingStatus.confirmed,
   }) {
-    if (_db.cart.isEmpty) return null;
+    if (owner.isEmpty || _db.cart.isEmpty) return null;
     _db.orderCounter += 1;
     final id = 'ord-${_db.orderCounter}';
     final bookingIds = <String>[];
@@ -182,13 +199,14 @@ class BookingService {
       );
       bookingIds.add(
         book(
+          owner: owner,
           event: event,
           tier: tier,
           seats: line.seats,
           attendeeName: attendeeName,
           status: status,
           orderId: id,
-        ).id,
+        )!.id,
       );
     }
 
@@ -199,6 +217,7 @@ class BookingService {
     final order = Order(
       id: id,
       ref: 'CMD-${DateTime.now().year}-${_db.orderCounter}',
+      ownerEmail: owner,
       bookingIds: bookingIds,
       total: total,
       placedAt: DateTime.now(),

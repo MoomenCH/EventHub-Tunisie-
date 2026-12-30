@@ -85,6 +85,9 @@ qui permet de tester toute la logique sans widget.
 - **Places** : `book()` réduit le stock ; une réservation `pending` retient la place sans la
   vendre. Annuler un `pending` ne change rien au compteur de ventes, annuler un `confirmed`
   rend les places.
+- **Propriété** : billets, commandes et avis portent l'email du compte (`ownerEmail`) ; chacun ne
+  voit et n'annule que les siens. Un invité peut remplir son panier mais doit se connecter pour
+  payer ; son panier le suit, celui d'un membre est vidé à la déconnexion.
 - **Commande** : `checkout()` transforme chaque ligne du panier en un `Booking` rattaché à un
   même `orderId` et une référence `CMD-AAAA-N`.
 - **Paiement** : `PaymentService` renvoie `approved`, `declined` (carte sandbox
@@ -112,7 +115,7 @@ flutter analyze
 flutter test
 ```
 
-62 tests (unitaires et widget) couvrent l'authentification, les statuts, les places, le panier
+76 tests (unitaires et widget) couvrent l'authentification, les statuts, les places, le panier
 et les commandes, les filtres de date et de zone, la carte, les avis, la modération et les gardes
 de rôle, ainsi que les parcours complets : ajout au panier puis paiement, signalement depuis le
 détail d'un événement, validation d'un événement en attente, et vérification qu'un membre n'a

@@ -128,6 +128,7 @@ class _PaymentScreenState extends State<BookingPage> {
     );
     setState(() {
       _paying = false;
+      if (booking == null) return;
       _result = booking;
       _step = 2;
     });
