@@ -39,7 +39,7 @@ pour un compte déjà administrateur — on ne se promeut pas soi-même.
 - **Panier** : plusieurs événements ajoutés depuis le fil, lignes fusionnées par (événement,
   catégorie), un seul paiement qui produit **une commande** regroupant N billets.
 - **Avis** : après l'événement, note en étoiles + thèmes ; la moyenne du catalogue est recalculée.
-- **Signalement** : depuis le détail d'un événement, un membre ouvre une fiche (motif + message
+- **Signalement** : depuis le détail d'un événement, un membre connecté ouvre une fiche (motif + message
   d'au moins 12 caractères) qui atterrit dans la file d'administration.
 - **Administration** : trois onglets — signalements à traiter (Résolu / Abusif), événements en
   attente de validation (Valider / Refuser) et chiffres de la plateforme.
@@ -122,7 +122,7 @@ flutter analyze
 flutter test
 ```
 
-92 tests (unitaires et widget) couvrent l'authentification, les statuts, les places, le panier
+93 tests (unitaires et widget) couvrent l'authentification, les statuts, les places, le panier
 et les commandes, les filtres de date et de zone, la carte, les avis, la modération et les gardes
 de rôle, ainsi que les parcours complets : ajout au panier puis paiement, signalement depuis le
 détail d'un événement, validation d'un événement en attente, et vérification qu'un membre n'a

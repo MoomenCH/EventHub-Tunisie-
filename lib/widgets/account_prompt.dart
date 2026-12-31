@@ -1,17 +1,25 @@
 import 'package:flutter/material.dart';
 
-/// Shown to a guest who tries to book. Pops `true` when they want to sign in.
+/// Shown to a guest whose action needs an account. Pops `true` when they want to sign in.
 class AccountPrompt extends StatelessWidget {
-  const AccountPrompt({super.key});
+  const AccountPrompt({
+    super.key,
+    this.title = 'Connectez-vous pour réserver',
+    this.message =
+        'Vos billets sont rattachés à votre compte. Votre panier est conservé '
+        'pendant la connexion.',
+  });
+
+  final String title;
+  final String message;
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Connectez-vous pour réserver'),
-      content: const Text(
-        'Vos billets sont rattachés à votre compte. Votre panier est conservé '
-        'pendant la connexion.',
-        style: TextStyle(fontSize: 13, height: 1.45),
+      title: Text(title),
+      content: Text(
+        message,
+        style: const TextStyle(fontSize: 13, height: 1.45),
       ),
       actions: [
         TextButton(

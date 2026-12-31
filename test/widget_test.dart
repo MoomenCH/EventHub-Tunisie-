@@ -375,6 +375,13 @@ void main() {
     );
     await tapAt(tester, trigger);
 
+    // A guest signs in first, then lands on the report sheet.
+    expect(find.text('Connectez-vous pour signaler'), findsOneWidget);
+    expect(find.text('Signaler une erreur'), findsNothing);
+    await tapAt(tester, find.text('Se connecter').last);
+    await tapAt(tester, find.text('Se connecter').last);
+    expect(state.auth.isGuest, isFalse);
+
     expect(find.text('Signaler une erreur'), findsOneWidget);
     await tapAt(tester, find.text('Horaires incorrects'));
 

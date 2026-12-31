@@ -26,7 +26,7 @@ class ReportProvider extends ChangeNotifier {
   }) {
     final report = _service.submit(
       eventId: eventId,
-      author: auth.displayName,
+      user: auth.user,
       reason: reason,
       message: message,
     );

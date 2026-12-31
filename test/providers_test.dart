@@ -1111,6 +1111,21 @@ void main() {
       expect(state.reports.reportsFor('ev-derby'), contains(report));
     });
 
+    test('a guest cannot report an event', () {
+      final state = AppProviders();
+      state.auth.signInAsGuest();
+      final before = state.reports.pendingReports.length;
+
+      final report = state.reports.submit(
+        eventId: 'ev-derby',
+        reason: 'Autre problème',
+        message: 'Un message suffisamment long pour être traité.',
+      );
+
+      expect(report, isNull);
+      expect(state.reports.pendingReports.length, before);
+    });
+
     test('an unactionable message is refused', () {
       final state = signedInAs(AuthService.demoEmail);
 
