@@ -30,6 +30,12 @@ class PaymentService {
 
   static bool isMobileUsable(String phone) => digits(phone).length == 8;
 
+  /// Methods that go through a phone number and its operator.
+  static bool isMobileMethod(String method) =>
+      method == 'Konnect' || method == 'GDA';
+
+  static bool isAtGate(String method) => method == 'Paiement à l\'entrée';
+
   Future<PaymentResult> pay({
     required String method,
     required double amount,
@@ -48,7 +54,7 @@ class PaymentService {
       );
     }
 
-    if (method == 'Paiement à l\'entrée') {
+    if (isAtGate(method)) {
       return PaymentResult(
         status: PaymentStatus.awaitingOnSite,
         reference: _reference('SUR'),
@@ -57,7 +63,7 @@ class PaymentService {
       );
     }
 
-    if (method == 'Konnect' || method == 'GDA') {
+    if (isMobileMethod(method)) {
       if (carrier.isEmpty) {
         return const PaymentResult(
           status: PaymentStatus.declined,

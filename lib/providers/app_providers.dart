@@ -14,7 +14,10 @@ class AppProviders extends ChangeNotifier {
     final db = database ?? DemoDatabase();
     auth = AuthProvider(authService ?? AuthService());
     events = EventProvider(EventService(db), auth: auth);
-    reservations = ReservationProvider(BookingService(db, events.service));
+    reservations = ReservationProvider(
+      BookingService(db, events.service),
+      auth: auth,
+    );
     reviews = ReviewProvider(ReviewService(db, events.service), auth: auth);
     reports = ReportProvider(ReportService(db), auth: auth);
 

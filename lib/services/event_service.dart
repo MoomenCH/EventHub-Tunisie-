@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../models/models.dart';
 import './demo_database.dart';
 
@@ -117,34 +119,51 @@ class EventService {
     return matches;
   }
 
-  Set<String> get favourites => Set.unmodifiable(_db.favourites);
+  /// Favourites belong to an account; a guest (empty owner) has a temporary
+  /// list for the time of their visit.
+  Set<String> favouritesOf(String owner) =>
+      Set.unmodifiable(_db.favourites[owner] ?? const <String>{});
 
-  bool isFavourite(String eventId) => _db.favourites.contains(eventId);
+  bool isFavourite(String eventId, {required String owner}) =>
+      _db.favourites[owner]?.contains(eventId) ?? false;
 
-  void toggleFavourite(String eventId) {
-    if (!_db.favourites.remove(eventId)) _db.favourites.add(eventId);
+  void toggleFavourite(String eventId, {required String owner}) {
+    final list = _db.favourites.putIfAbsent(owner, () => <String>{});
+    if (!list.remove(eventId)) list.add(eventId);
+  }
+
+  /// Ends the guest's visit: their favourites join [owner] when they signed
+  /// in, and are forgotten when they left.
+  void closeGuestFavourites({required String owner}) {
+    final guest = _db.favourites.remove('');
+    if (guest == null || owner.isEmpty) return;
+    _db.favourites.putIfAbsent(owner, () => <String>{}).addAll(guest);
   }
 
   // ------------------------------------------------------------- organiser
 
-  List<AppEvent> get managedEvents =>
-      _db.events.where((e) => _db.managedEventIds.contains(e.id)).toList()
-        ..sort((a, b) => b.startsAt.compareTo(a.startsAt));
-
-  bool manages(String eventId) => _db.managedEventIds.contains(eventId);
+  List<AppEvent> managedBy(String owner) => owner.isEmpty
+      ? const []
+      : (_db.events.where((e) => e.organizerId == owner).toList()
+          ..sort((a, b) => b.startsAt.compareTo(a.startsAt)));
 
   /// Security rule from the brief: only the owning organiser may edit or
   /// archive an event, and an attendee may not touch one at all.
   bool canModify(String eventId, UserAccount? user) =>
       user != null &&
       user.role == UserRole.organizer &&
-      _db.managedEventIds.contains(eventId);
+      user.email.isNotEmpty &&
+      _db.eventById(eventId)?.organizerId == user.email;
 
-  int get ticketsSold => managedEvents.fold(0, (sum, e) => sum + e.sold);
+  int ticketsSoldBy(String owner) =>
+      managedBy(owner).fold(0, (sum, e) => sum + e.sold);
 
-  double get revenue => managedEvents.fold(0, (sum, e) => sum + e.revenue);
+  double revenueOf(String owner) =>
+      managedBy(owner).fold(0, (sum, e) => sum + e.revenue);
 
+  /// Submits an event: it stays "En attente" until an admin validates it.
   AppEvent publish({
+    required String owner,
     required String title,
     required String tagline,
     required String categoryKey,
@@ -155,7 +174,6 @@ class EventService {
     required int capacity,
     required String description,
     GeoPoint? point,
-    bool onSale = true,
   }) {
     final event = AppEvent(
       id: 'ev-user-${DateTime.now().millisecondsSinceEpoch}',
@@ -179,33 +197,44 @@ class EventService {
       ],
       gateLabel: 'Controle billetterie EventHub',
       point: point,
-      status: onSale ? EventStatus.open : EventStatus.draft,
+      organizerId: owner,
+      status: EventStatus.draft,
     );
     _db.events.insert(0, event);
-    _db.managedEventIds.add(event.id);
     return event;
   }
 
+  /// Saves the organiser's edits. Sales figures and moderation status always
+  /// come from the live event, never from the form.
   bool update(AppEvent event, UserAccount? user) {
     if (!canModify(event.id, user)) return false;
-    _db.replaceEvent(event);
+    final live = _db.eventById(event.id);
+    if (live == null) return false;
+    final edited = event.copyWith(
+      sold: live.sold,
+      held: live.held,
+      status: live.status,
+    );
+    final tiers = live.seatTiers;
+    _db.replaceEvent(
+      edited.copyWith(
+        // A flat-rate event follows the price and capacity of the form.
+        seatTiers: tiers.length == 1
+            ? [
+                tiers.single.copyWith(
+                  price: edited.price,
+                  remaining: edited.remaining,
+                ),
+              ]
+            : tiers,
+      ),
+    );
     return true;
   }
 
   bool archive(String eventId, UserAccount? user) {
     if (!canModify(eventId, user)) return false;
     _db.events.removeWhere((e) => e.id == eventId);
-    _db.managedEventIds.remove(eventId);
-    return true;
-  }
-
-  /// Moves an "En attente" event to "Disponible" once the organiser opens
-  /// the ticket window.
-  bool openSales(String eventId, UserAccount? user) {
-    if (!canModify(eventId, user)) return false;
-    final event = _db.eventById(eventId);
-    if (event == null) return false;
-    _db.replaceEvent(event.copyWith(status: EventStatus.open));
     return true;
   }
 
@@ -232,25 +261,35 @@ class EventService {
     final event = _db.eventById(eventId);
     if (event == null || event.status != EventStatus.draft) return false;
     _db.events.remove(event);
-    _db.managedEventIds.remove(eventId);
     return true;
   }
 
   // ------------------------------------------------------------- seats
 
-  void takeSeats(String eventId, int seats) {
+  /// Moves seats of an event: positive amounts leave the stock, negative ones
+  /// come back to it. The category [tier] follows the same movement.
+  void moveSeats(
+    String eventId, {
+    String tier = '',
+    int sold = 0,
+    int held = 0,
+  }) {
     final event = _db.eventById(eventId);
     if (event == null) return;
+    final taken = sold + held;
     _db.replaceEvent(
-      event.copyWith(sold: (event.sold + seats).clamp(0, event.capacity)),
-    );
-  }
-
-  void releaseSeats(String eventId, int seats) {
-    final event = _db.eventById(eventId);
-    if (event == null) return;
-    _db.replaceEvent(
-      event.copyWith(sold: (event.sold - seats).clamp(0, event.capacity)),
+      event.copyWith(
+        sold: math.max(0, event.sold + sold),
+        held: math.max(0, event.held + held),
+        seatTiers: [
+          for (final option in event.seatTiers)
+            option.label == tier
+                ? option.copyWith(
+                    remaining: math.max(0, option.remaining - taken),
+                  )
+                : option,
+        ],
+      ),
     );
   }
 
@@ -260,9 +299,11 @@ class EventService {
   int reviewCountOf(AppEvent event) =>
       _db.reviewCountOverrides[event.id] ?? event.reviewCount;
 
+  /// Adds one rating to the running average, previous new reviews included.
   void applyRatingDelta(AppEvent event, int newRating) {
-    final total = event.rating * event.reviewCount + newRating;
-    _db.ratingOverrides[event.id] = total / (event.reviewCount + 1);
-    _db.reviewCountOverrides[event.id] = event.reviewCount + 1;
+    final count = reviewCountOf(event);
+    final total = ratingOf(event) * count + newRating;
+    _db.ratingOverrides[event.id] = total / (count + 1);
+    _db.reviewCountOverrides[event.id] = count + 1;
   }
 }

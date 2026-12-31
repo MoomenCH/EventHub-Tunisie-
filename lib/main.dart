@@ -11,6 +11,8 @@ import './views/home/event_detail_page.dart';
 import './views/user/my_reviews_page.dart';
 import './views/user/admin_page.dart';
 import './theme/app_theme.dart';
+import './widgets/account_prompt.dart';
+import './widgets/report_sheet.dart';
 
 void main() {
   runApp(EventHubApp(providers: AppProviders()));
@@ -69,8 +71,38 @@ class Nav {
     return push<AppEvent>(context, EventDetailPage(event: event));
   }
 
-  static Future<Booking?> toPayment(BuildContext context, AppEvent event) {
+  /// Tickets and reports belong to an account: a guest is invited to sign in
+  /// first.
+  static Future<bool> requireAccount(
+    BuildContext context, {
+    AccountPrompt prompt = const AccountPrompt(),
+  }) async {
+    if (!AppScope.of(context).auth.isGuest) return true;
+    final signIn = await showDialog<bool>(
+      context: context,
+      builder: (_) => prompt,
+    );
+    if (signIn != true || !context.mounted) return false;
+    final done = await push<bool>(context, const LoginPage(popOnSuccess: true));
+    return done ?? false;
+  }
+
+  static Future<Booking?> toPayment(
+    BuildContext context,
+    AppEvent event,
+  ) async {
+    if (!await requireAccount(context) || !context.mounted) return null;
     return push<Booking>(context, BookingPage(event: event));
+  }
+
+  static Future<void> toReport(BuildContext context, AppEvent event) async {
+    const prompt = AccountPrompt(
+      title: 'Connectez-vous pour signaler',
+      message: 'Votre signalement est transmis à notre équipe avec votre nom.',
+    );
+    if (!await requireAccount(context, prompt: prompt)) return;
+    if (!context.mounted) return;
+    return ReportSheet.show(context, event);
   }
 
   static Future<void> toTicket(BuildContext context, Booking booking) {

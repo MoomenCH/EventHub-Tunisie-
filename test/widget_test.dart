@@ -1,11 +1,12 @@
 import 'package:eventhub_tunisie/main.dart';
+import 'package:eventhub_tunisie/models/models.dart' show BookingStatus;
 import 'package:eventhub_tunisie/providers/app_providers.dart';
 import 'package:eventhub_tunisie/widgets/common.dart' show AppBottomNav;
 import 'package:eventhub_tunisie/widgets/event_card.dart' show EventCard;
 import 'package:eventhub_tunisie/views/home/event_detail_page.dart'
     show EventDetailPage;
 import 'package:eventhub_tunisie/views/organizer/organizer_pages.dart'
-    show CreateEventPage;
+    show CreateEventPage, ManageEventPage;
 import 'package:eventhub_tunisie/views/user/profile_page.dart' show ProfilePage;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +60,23 @@ void main() {
     expect(state.auth.user?.fullName, 'Yassine Ben Salem');
     expect(find.byIcon(Icons.home_rounded), findsWidgets);
     expect(find.text('Rechercher un événement...'), findsOneWidget);
+  });
+
+  testWidgets('a wrong password is refused and can be corrected', (
+    tester,
+  ) async {
+    final state = await bootApp(tester);
+    await tapAt(tester, find.text('Se connecter'));
+    final password = find.byType(TextFormField).last;
+
+    await tester.enterText(password, 'mauvais-mdp');
+    await tapAt(tester, find.widgetWithText(InkWell, 'Se connecter'));
+    expect(find.text('Email ou mot de passe incorrect'), findsOneWidget);
+    expect(state.auth.isSignedIn, isFalse);
+
+    await tester.enterText(password, 'eventhub2026');
+    await tapAt(tester, find.widgetWithText(InkWell, 'Se connecter'));
+    expect(state.auth.isSignedIn, isTrue);
   });
 
   testWidgets('guest mode reaches the feed without an account', (tester) async {
@@ -254,8 +272,20 @@ void main() {
     expect(find.text('Mon Panier'), findsOneWidget);
     expect(find.byKey(const ValueKey('cart-checkout')), findsOneWidget);
 
+    // Tickets belong to an account: the guest signs in and keeps the cart.
     await tapAt(tester, find.byKey(const ValueKey('cart-checkout')));
+    expect(find.text('Connectez-vous pour réserver'), findsOneWidget);
+    await tapAt(tester, find.widgetWithText(FilledButton, 'Se connecter'));
+    await tapAt(tester, find.widgetWithText(InkWell, 'Se connecter'));
+    expect(state.auth.isGuest, isFalse);
+    expect(state.reservations.cart, hasLength(1));
+
+    // Back in the basket, straight to the payment, under the member's name.
     expect(find.text('Paiement groupé'), findsOneWidget);
+    expect(
+      find.widgetWithText(TextFormField, 'Yassine Ben Salem'),
+      findsOneWidget,
+    );
 
     await tester.enterText(
       find.widgetWithText(TextFormField, '•••• •••• •••• ••••'),
@@ -271,6 +301,60 @@ void main() {
     expect(find.text('Commande confirmée'), findsOneWidget);
     expect(find.textContaining('CMD-'), findsWidgets);
     expect(state.reservations.cart, isEmpty);
+  });
+
+  testWidgets('a guest is asked to sign in before booking', (tester) async {
+    final state = await bootApp(tester);
+    await tapAt(tester, find.text("Continuer en tant qu'invité"));
+    await tapAt(tester, find.text('Réservations'));
+    expect(
+      find.text('Connectez-vous pour retrouver vos billets.'),
+      findsOneWidget,
+    );
+
+    await tapAt(tester, find.text('Accueil'));
+    await tapAt(tester, find.byType(EventCard).first);
+    await tapAt(tester, find.text('Réserver'));
+    expect(find.text('Connectez-vous pour réserver'), findsOneWidget);
+
+    await tapAt(tester, find.text('Plus tard'));
+    expect(find.byType(EventDetailPage), findsOneWidget);
+    expect(state.auth.isGuest, isTrue);
+  });
+
+  testWidgets('an organiser collects a payment made at the gate', (
+    tester,
+  ) async {
+    final state = await bootApp(tester);
+    state.auth.signIn(
+      email: 'organisateur@eventhub.tn',
+      password: 'eventhub2026',
+    );
+    final event = state.events.eventById('ev-gala')!;
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => ManageEventPage(event: event),
+          ),
+        );
+    await tester.pumpAndSettle();
+
+    final collect = find.byKey(const ValueKey('collect-bk-gala'));
+    await tester.dragUntilVisible(
+      collect,
+      find.byType(ListView).last,
+      const Offset(0, -200),
+    );
+    await tapAt(tester, collect);
+    await tapAt(tester, find.text('Paiement reçu'));
+
+    expect(collect, findsNothing);
+    expect(
+      state.reservations.bookingById('bk-gala')!.status,
+      BookingStatus.confirmed,
+    );
+    expect(state.events.eventById('ev-gala')!.sold, event.sold + 2);
   });
 
   testWidgets('a member flags an event from its detail page', (tester) async {
@@ -290,6 +374,13 @@ void main() {
       const Offset(0, -200),
     );
     await tapAt(tester, trigger);
+
+    // A guest signs in first, then lands on the report sheet.
+    expect(find.text('Connectez-vous pour signaler'), findsOneWidget);
+    expect(find.text('Signaler une erreur'), findsNothing);
+    await tapAt(tester, find.text('Se connecter').last);
+    await tapAt(tester, find.text('Se connecter').last);
+    expect(state.auth.isGuest, isFalse);
 
     expect(find.text('Signaler une erreur'), findsOneWidget);
     await tapAt(tester, find.text('Horaires incorrects'));

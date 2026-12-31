@@ -3,13 +3,33 @@ import './demo_database.dart';
 import './event_service.dart';
 
 /// Seat reservations: who holds how many places, and what happens on cancel.
+///
+/// Every ticket belongs to an account, identified by its email. A guest has an
+/// empty email, so they own nothing and cannot book.
 class BookingService {
   BookingService(this._db, this._events);
 
   final DemoDatabase _db;
   final EventService _events;
 
-  List<Booking> get all => List.unmodifiable(_db.bookings);
+  List<Booking> get all {
+    releaseExpiredHolds();
+    return List.unmodifiable(_db.bookings);
+  }
+
+  /// Cancels the unpaid gate bookings whose deadline has passed, which puts
+  /// their seats back on sale.
+  void releaseExpiredHolds({DateTime? now}) {
+    final reference = now ?? DateTime.now();
+    for (var i = 0; i < _db.bookings.length; i++) {
+      final booking = _db.bookings[i];
+      if (booking.status != BookingStatus.pending) continue;
+      final event = _db.eventById(booking.eventId);
+      if (event == null || reference.isBefore(event.gateDeadline)) continue;
+      _db.bookings[i] = booking.copyWith(status: BookingStatus.cancelled);
+      _events.moveSeats(event.id, tier: booking.tier, held: -booking.seats);
+    }
+  }
 
   Booking? byId(String id) {
     for (final booking in _db.bookings) {
@@ -21,10 +41,17 @@ class BookingService {
   List<Booking> forEvent(String eventId) =>
       _db.bookings.where((b) => b.eventId == eventId).toList();
 
-  List<Booking> _byTiming({required bool upcoming}) {
+  Iterable<Booking> _ownedBy(String owner) {
+    releaseExpiredHolds();
+    return owner.isEmpty
+        ? const <Booking>[]
+        : _db.bookings.where((b) => b.ownerEmail == owner);
+  }
+
+  List<Booking> _byTiming(String owner, {required bool upcoming}) {
     final now = DateTime.now();
     final list =
-        _db.bookings.where((b) {
+        _ownedBy(owner).where((b) {
           if (b.status == BookingStatus.cancelled) return false;
           final event = _db.eventById(b.eventId);
           if (event == null) return false;
@@ -39,19 +66,50 @@ class BookingService {
     return list;
   }
 
-  List<Booking> get upcoming => _byTiming(upcoming: true);
+  List<Booking> upcomingFor(String owner) => _byTiming(owner, upcoming: true);
 
-  List<Booking> get past => _byTiming(upcoming: false);
+  List<Booking> pastFor(String owner) => _byTiming(owner, upcoming: false);
 
-  int get activeCount => upcoming.length + past.length;
+  int activeCountFor(String owner) =>
+      upcomingFor(owner).length + pastFor(owner).length;
 
-  List<Booking> get cancellable =>
-      _db.bookings.where((b) => b.isCancellable).toList();
+  List<Booking> cancellableFor(String owner) =>
+      _ownedBy(owner).where((b) => b.isCancellable).toList();
 
-  int get ticketsAttended =>
-      _db.bookings.where((b) => b.status == BookingStatus.validated).length;
+  int ticketsAttendedFor(String owner) =>
+      _ownedBy(owner).where((b) => b.status == BookingStatus.validated).length;
 
-  Booking book({
+  /// Why these seats cannot be booked, or null when they can.
+  String? seatProblem(
+    String eventId,
+    String tierLabel,
+    int seats, {
+    bool atGate = false,
+  }) {
+    releaseExpiredHolds();
+    final event = _db.eventById(eventId);
+    if (event == null) return 'Cet événement n\'existe plus.';
+    if (seats < 1) return 'Choisissez au moins une place.';
+    if (event.effectiveStatus == EventStatus.soldOut) {
+      return '« ${event.title} » est complet.';
+    }
+    if (!event.isBookable) return '« ${event.title} » n\'est pas en vente.';
+    if (atGate && !DateTime.now().isBefore(event.gateDeadline)) {
+      return '« ${event.title} » : trop tard pour payer à l\'entrée.';
+    }
+    final left = event.availableIn(tierLabel);
+    if (left == 0) return '« ${event.title} » : $tierLabel est complet.';
+    if (seats > left) {
+      return '« ${event.title} » : plus que $left place${left > 1 ? 's' : ''} '
+          'en $tierLabel.';
+    }
+    return null;
+  }
+
+  /// Returns null when there is no account to attach the ticket to, or when
+  /// the seats are no longer available.
+  Booking? book({
+    required String owner,
     required AppEvent event,
     required SeatTier tier,
     required int seats,
@@ -59,14 +117,21 @@ class BookingService {
     BookingStatus status = BookingStatus.confirmed,
     String orderId = '',
   }) {
+    if (owner.isEmpty) return null;
+    final atGate = status == BookingStatus.pending;
+    if (seatProblem(event.id, tier.label, seats, atGate: atGate) != null) {
+      return null;
+    }
     _db.bookingCounter += 1;
     final code = event.title.replaceAll(RegExp(r'[^A-Za-z]'), '').toUpperCase();
     final prefix = code.substring(0, code.length < 4 ? code.length : 4);
     final booking = Booking(
       id: 'bk-${_db.bookingCounter}',
       ref: 'EVN-${DateTime.now().year}-$prefix${_db.bookingCounter}',
+      ownerEmail: owner,
       eventId: event.id,
       tierLabel: '$seats place${seats > 1 ? 's' : ''} (${tier.label})',
+      tier: tier.label,
       seats: seats,
       total: tier.price * seats,
       status: status,
@@ -76,28 +141,49 @@ class BookingService {
       orderId: orderId,
     );
     _db.bookings.add(booking);
-    if (status != BookingStatus.pending) _events.takeSeats(event.id, seats);
+    _events.moveSeats(
+      event.id,
+      tier: tier.label,
+      sold: atGate ? 0 : seats,
+      held: atGate ? seats : 0,
+    );
     return booking;
   }
 
-  bool cancel(String bookingId) {
+  /// Only the holder of a ticket may cancel it.
+  bool cancel(String bookingId, {required String owner}) {
     final index = _db.bookings.indexWhere((b) => b.id == bookingId);
     if (index == -1) return false;
     final booking = _db.bookings[index];
+    if (owner.isEmpty || booking.ownerEmail != owner) return false;
+    if (booking.status == BookingStatus.cancelled) return false;
     _db.bookings[index] = booking.copyWith(status: BookingStatus.cancelled);
-    if (booking.status != BookingStatus.pending) {
-      _events.releaseSeats(booking.eventId, booking.seats);
-    }
+    final pending = booking.status == BookingStatus.pending;
+    _events.moveSeats(
+      booking.eventId,
+      tier: booking.tier,
+      sold: pending ? 0 : -booking.seats,
+      held: pending ? -booking.seats : 0,
+    );
     return true;
   }
 
-  bool confirm(String bookingId) {
+  /// Records a payment made at the gate. Reserved to the organiser of the
+  /// event.
+  bool confirm(String bookingId, UserAccount? user) {
+    releaseExpiredHolds();
     final index = _db.bookings.indexWhere((b) => b.id == bookingId);
     if (index == -1) return false;
     final booking = _db.bookings[index];
     if (booking.status != BookingStatus.pending) return false;
+    if (!_events.canModify(booking.eventId, user)) return false;
     _db.bookings[index] = booking.copyWith(status: BookingStatus.confirmed);
-    _events.takeSeats(booking.eventId, booking.seats);
+    _events.moveSeats(
+      booking.eventId,
+      tier: booking.tier,
+      sold: booking.seats,
+      held: -booking.seats,
+    );
     return true;
   }
 
@@ -105,7 +191,9 @@ class BookingService {
 
   List<CartLine> get cart => List.unmodifiable(_db.cart);
 
-  List<Order> get orders => List.unmodifiable(_db.orders);
+  List<Order> ordersFor(String owner) => owner.isEmpty
+      ? const <Order>[]
+      : _db.orders.where((o) => o.ownerEmail == owner).toList();
 
   int get cartSeats => _db.cart.fold(0, (sum, line) => sum + line.seats);
 
@@ -116,8 +204,15 @@ class BookingService {
       .fold(0, (sum, line) => sum + line.seats);
 
   /// Adding the same tier twice merges into one line instead of duplicating
-  /// it, so the cart stays readable during the demo.
-  void addToCart(AppEvent event, SeatTier tier, {int seats = 1}) {
+  /// it, so the cart stays readable during the demo. Returns the reason when
+  /// the seats cannot be added.
+  String? addToCart(AppEvent event, SeatTier tier, {int seats = 1}) {
+    final wanted = seats + _seatsInLine(event.id, tier.label);
+    if (wanted > kMaxSeatsPerLine) {
+      return 'Maximum $kMaxSeatsPerLine places par catégorie.';
+    }
+    final problem = seatProblem(event.id, tier.label, wanted);
+    if (problem != null) return problem;
     final index = _db.cart.indexWhere(
       (line) => line.eventId == event.id && line.tierLabel == tier.label,
     );
@@ -130,11 +225,33 @@ class BookingService {
           seats: seats,
         ),
       );
-      return;
+      return null;
     }
-    _db.cart[index] = _db.cart[index].copyWith(
-      seats: _db.cart[index].seats + seats,
-    );
+    _db.cart[index] = _db.cart[index].copyWith(seats: wanted);
+    return null;
+  }
+
+  int _seatsInLine(String eventId, String tierLabel) => _db.cart
+      .where((line) => line.eventId == eventId && line.tierLabel == tierLabel)
+      .fold(0, (sum, line) => sum + line.seats);
+
+  /// Why the basket cannot be paid as it stands, or null when it can.
+  String? cartProblem({bool atGate = false}) {
+    for (final line in _db.cart) {
+      final problem = seatProblem(
+        line.eventId,
+        line.tierLabel,
+        line.seats,
+        atGate: atGate,
+      );
+      if (problem != null) return problem;
+      // Several categories of one event share the seats of the venue.
+      final event = _db.eventById(line.eventId)!;
+      if (seatsInCart(line.eventId) > event.remaining) {
+        return '« ${event.title} » : plus que ${event.remaining} places.';
+      }
+    }
+    return null;
   }
 
   /// Changing seats to zero drops the line, the way a stepper is expected to
@@ -158,13 +275,16 @@ class BookingService {
   void clearCart() => _db.cart.clear();
 
   /// One payment for the whole basket: every line becomes a booking that
-  /// shares the same order reference.
+  /// shares the same order reference. Nothing is booked when a line cannot be.
   Order? checkout({
+    required String owner,
     required String attendeeName,
     required String paymentMethod,
     BookingStatus status = BookingStatus.confirmed,
   }) {
-    if (_db.cart.isEmpty) return null;
+    if (owner.isEmpty || _db.cart.isEmpty) return null;
+    final atGate = status == BookingStatus.pending;
+    if (cartProblem(atGate: atGate) != null) return null;
     _db.orderCounter += 1;
     final id = 'ord-${_db.orderCounter}';
     final bookingIds = <String>[];
@@ -182,13 +302,14 @@ class BookingService {
       );
       bookingIds.add(
         book(
+          owner: owner,
           event: event,
           tier: tier,
           seats: line.seats,
           attendeeName: attendeeName,
           status: status,
           orderId: id,
-        ).id,
+        )!.id,
       );
     }
 
@@ -199,6 +320,7 @@ class BookingService {
     final order = Order(
       id: id,
       ref: 'CMD-${DateTime.now().year}-${_db.orderCounter}',
+      ownerEmail: owner,
       bookingIds: bookingIds,
       total: total,
       placedAt: DateTime.now(),

@@ -23,20 +23,22 @@ class ReportService {
       reports.toList()..sort((a, b) => b.sentAt.compareTo(a.sentAt));
 
   /// Minimum message length: a report the moderation cannot act on is
-  /// rejected at the form level.
+  /// rejected at the form level. A guest cannot report: the moderation must
+  /// know who wrote.
   EventReport? submit({
     required String eventId,
-    required String author,
+    required UserAccount? user,
     required String reason,
     required String message,
   }) {
+    if (user == null || user.email.isEmpty) return null;
     if (_db.eventById(eventId) == null) return null;
     if (message.trim().length < 12) return null;
     _db.reportCounter += 1;
     final report = EventReport(
       id: 'rp-${_db.reportCounter}',
       eventId: eventId,
-      author: author,
+      author: user.fullName,
       reason: reason,
       message: message.trim(),
       status: ReportStatus.pending,

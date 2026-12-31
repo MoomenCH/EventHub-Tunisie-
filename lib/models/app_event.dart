@@ -1,6 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import './geo.dart';
+
+/// Most seats one member may take in a single category.
+const kMaxSeatsPerLine = 8;
+
+/// Seats to be paid at the gate are given back this long before the start.
+const kGateHoldMargin = Duration(minutes: 30);
 
 enum EventStatus { draft, open, almostFull, soldOut, past }
 
@@ -36,6 +44,12 @@ class SeatTier {
   final String label;
   final double price;
   final int remaining;
+
+  SeatTier copyWith({double? price, int? remaining}) => SeatTier(
+    label: label,
+    price: price ?? this.price,
+    remaining: remaining ?? this.remaining,
+  );
 }
 
 class AppEvent {
@@ -62,6 +76,7 @@ class AppEvent {
     this.organizerId = 'org-eventhub',
     this.isFeatured = false,
     this.gateLabel = '',
+    this.held = 0,
     this.point,
   });
 
@@ -77,6 +92,10 @@ class AppEvent {
   final double price;
   final int capacity;
   final int sold;
+
+  /// Seats kept for "paiement à l'entrée" bookings: not sold yet, but no
+  /// longer available either.
+  final int held;
   final double rating;
   final int reviewCount;
   final String description;
@@ -84,6 +103,8 @@ class AppEvent {
   final List<String> highlights;
   final List<SeatTier> seatTiers;
   final EventStatus status;
+
+  /// Email of the organiser account that owns the event.
   final String organizerId;
   final bool isFeatured;
   final String gateLabel;
@@ -91,7 +112,7 @@ class AppEvent {
   /// Where the venue sits on the map; falls back to the city anchor.
   final GeoPoint? point;
 
-  int get remaining => (capacity - sold).clamp(0, capacity);
+  int get remaining => math.max(0, capacity - sold - held);
   double get occupancy => capacity == 0 ? 0 : sold / capacity;
   double get revenue => sold * price;
   bool get isFree => price <= 0;
@@ -122,6 +143,33 @@ class AppEvent {
     EventStatus.open => 'Disponible',
   };
 
+  /// Last moment to pay at the gate before the seats go back on sale.
+  DateTime get gateDeadline => startsAt.subtract(kGateHoldMargin);
+
+  bool get isBookable => switch (effectiveStatus) {
+    EventStatus.open || EventStatus.almostFull => true,
+    _ => false,
+  };
+
+  /// Categories on sale; an event without any sells a single flat rate.
+  List<SeatTier> get offers => seatTiers.isNotEmpty
+      ? seatTiers
+      : [SeatTier(label: 'Plein tarif', price: price, remaining: remaining)];
+
+  /// First category that still has seats, preselected when booking.
+  SeatTier get defaultOffer => offers.firstWhere(
+    (t) => availableIn(t.label) > 0,
+    orElse: () => offers.first,
+  );
+
+  /// Seats left in a category, never more than what the venue has left.
+  int availableIn(String tierLabel) {
+    for (final tier in offers) {
+      if (tier.label == tierLabel) return math.min(tier.remaining, remaining);
+    }
+    return 0;
+  }
+
   double get bestPrice => seatTiers.isEmpty
       ? price
       : seatTiers.map((t) => t.price).reduce((a, b) => a < b ? a : b);
@@ -138,6 +186,7 @@ class AppEvent {
     double? price,
     int? capacity,
     int? sold,
+    int? held,
     String? description,
     String? headliner,
     EventStatus? status,
@@ -158,6 +207,7 @@ class AppEvent {
       price: price ?? this.price,
       capacity: capacity ?? this.capacity,
       sold: sold ?? this.sold,
+      held: held ?? this.held,
       rating: rating,
       reviewCount: reviewCount,
       description: description ?? this.description,

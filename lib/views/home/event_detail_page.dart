@@ -7,7 +7,6 @@ import '../../main.dart';
 import '../../models/models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
-import '../../widgets/report_sheet.dart';
 import '../../widgets/star_rating.dart';
 import '../reservation/cart_page.dart';
 import '../user/my_reviews_page.dart' show ReviewTile, MyReviewsPage;
@@ -26,11 +25,6 @@ class EventDetailPage extends StatelessWidget {
     final reviewCount = state.events.reviewCountOf(live);
     final reviews = state.reviews.reviewsFor(live.id);
     final status = live.effectiveStatus;
-    final bookable =
-        status != EventStatus.past &&
-        status != EventStatus.soldOut &&
-        status != EventStatus.draft;
-
     return Scaffold(
       backgroundColor: AppColors.canvas,
       body: CustomScrollView(
@@ -207,7 +201,7 @@ class EventDetailPage extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
                     key: const ValueKey('report-event'),
-                    onPressed: () => ReportSheet.show(context, live),
+                    onPressed: () => Nav.toReport(context, live),
                     icon: const Icon(Icons.flag_outlined, size: 15),
                     label: const Text('Signaler une erreur sur cet événement'),
                     style: TextButton.styleFrom(
@@ -305,16 +299,15 @@ class EventDetailPage extends StatelessWidget {
       ),
       bottomNavigationBar: _BookBar(
         event: live,
-        enabled: bookable,
+        enabled: live.isBookable,
         onAddToCart: () {
-          final tier = live.seatTiers.isNotEmpty
-              ? live.seatTiers.first
-              : SeatTier(
-                  label: 'Plein tarif',
-                  price: live.bestPrice,
-                  remaining: live.remaining,
-                );
-          state.reservations.addToCart(live, tier);
+          final problem = state.reservations.addToCart(live, live.defaultOffer);
+          if (problem != null) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(problem)));
+            return;
+          }
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(

@@ -12,12 +12,16 @@ class ReviewProvider extends ChangeNotifier {
   final AuthProvider auth;
 
   List<Review> get allReviews => _service.all;
-  List<Review> get myReviews => _service.mine;
-  List<AppEvent> get reviewableEvents => _service.reviewable;
+  List<Review> get myReviews => _service.writtenBy(auth.accountEmail);
+  List<AppEvent> get reviewableEvents =>
+      _service.reviewableFor(auth.accountEmail);
 
   List<Review> reviewsFor(String eventId) => _service.forEvent(eventId);
 
-  bool hasReviewed(String eventId) => _service.hasReviewed(eventId);
+  bool isMine(Review review) => ReviewService.isBy(review, auth.accountEmail);
+
+  bool hasReviewed(String eventId) =>
+      _service.hasReviewed(eventId, owner: auth.accountEmail);
 
   void addReview({
     required String eventId,
@@ -30,7 +34,8 @@ class ReviewProvider extends ChangeNotifier {
       rating: rating,
       body: body,
       themes: themes,
-      authorName: '${auth.firstName} B.',
+      authorName: auth.user?.publicName ?? auth.displayName,
+      owner: auth.accountEmail,
     );
     notifyListeners();
   }

@@ -4,6 +4,7 @@ class Booking {
   const Booking({
     required this.id,
     required this.ref,
+    required this.ownerEmail,
     required this.eventId,
     required this.tierLabel,
     required this.seats,
@@ -11,14 +12,21 @@ class Booking {
     required this.status,
     required this.purchasedAt,
     required this.seatLabel,
+    this.tier = '',
     this.attendeeName = '',
     this.orderId = '',
   });
 
   final String id;
   final String ref;
+
+  /// Account that bought the ticket: only its holder sees or cancels it.
+  final String ownerEmail;
   final String eventId;
   final String tierLabel;
+
+  /// Bare category name, to give the seats back to it on cancellation.
+  final String tier;
   final int seats;
   final double total;
   final BookingStatus status;
@@ -36,8 +44,10 @@ class Booking {
   Booking copyWith({BookingStatus? status, String? orderId}) => Booking(
     id: id,
     ref: ref,
+    ownerEmail: ownerEmail,
     eventId: eventId,
     tierLabel: tierLabel,
+    tier: tier,
     seats: seats,
     total: total,
     status: status ?? this.status,
@@ -77,6 +87,7 @@ class Order {
   const Order({
     required this.id,
     required this.ref,
+    required this.ownerEmail,
     required this.bookingIds,
     required this.total,
     required this.placedAt,
@@ -85,6 +96,7 @@ class Order {
 
   final String id;
   final String ref;
+  final String ownerEmail;
   final List<String> bookingIds;
   final double total;
   final DateTime placedAt;

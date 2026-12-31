@@ -15,25 +15,32 @@ class ReviewService {
       _db.reviews.where((r) => r.eventId == eventId).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-  List<Review> get mine =>
-      _db.reviews.where((r) => r.isMine).toList()
+  static bool isBy(Review review, String owner) =>
+      owner.isNotEmpty && review.ownerEmail == owner;
+
+  List<Review> writtenBy(String owner) =>
+      _db.reviews.where((r) => isBy(r, owner)).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-  bool hasReviewed(String eventId) =>
-      _db.reviews.any((r) => r.isMine && r.eventId == eventId);
+  bool hasReviewed(String eventId, {required String owner}) =>
+      _db.reviews.any((r) => isBy(r, owner) && r.eventId == eventId);
 
   /// Past events the attendee actually came to, and has not rated yet.
-  List<AppEvent> get reviewable {
+  List<AppEvent> reviewableFor(String owner) {
+    if (owner.isEmpty) return const [];
     final attended = _db.bookings
         .where(
           (b) =>
-              b.status == BookingStatus.validated ||
-              b.status == BookingStatus.confirmed,
+              b.ownerEmail == owner &&
+              (b.status == BookingStatus.validated ||
+                  b.status == BookingStatus.confirmed),
         )
         .map((b) => b.eventId)
         .toSet();
     return _db.events
-        .where((e) => attended.contains(e.id) && !hasReviewed(e.id))
+        .where(
+          (e) => attended.contains(e.id) && !hasReviewed(e.id, owner: owner),
+        )
         .toList();
   }
 
@@ -43,19 +50,20 @@ class ReviewService {
     required String body,
     required List<String> themes,
     required String authorName,
+    required String owner,
   }) {
     final event = _db.eventById(eventId);
     if (event != null) _events.applyRatingDelta(event, rating);
     _db.reviewCounter += 1;
     final review = Review(
-      id: 'rv-mine-$_db.reviewCounter',
+      id: 'rv-mine-${_db.reviewCounter}',
       eventId: eventId,
       author: authorName,
       rating: rating,
       body: body,
       createdAt: DateTime.now(),
       themes: themes,
-      isMine: true,
+      ownerEmail: owner,
     );
     _db.reviews.add(review);
     return review;

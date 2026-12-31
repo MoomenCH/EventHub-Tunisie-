@@ -8,7 +8,7 @@ class Review {
     required this.createdAt,
     this.themes = const [],
     this.helpful = 0,
-    this.isMine = false,
+    this.ownerEmail = '',
     this.markedHelpful = false,
   });
 
@@ -20,7 +20,9 @@ class Review {
   final DateTime createdAt;
   final List<String> themes;
   final int helpful;
-  final bool isMine;
+
+  /// Account that wrote the review; empty for the community seed reviews.
+  final String ownerEmail;
   final bool markedHelpful;
 
   String get ratingLabel => switch (rating) {
@@ -40,7 +42,7 @@ class Review {
     createdAt: createdAt,
     themes: themes,
     helpful: helpful ?? this.helpful,
-    isMine: isMine,
+    ownerEmail: ownerEmail,
     markedHelpful: markedHelpful ?? this.markedHelpful,
   );
 }

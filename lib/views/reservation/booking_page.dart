@@ -5,10 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../providers/app_providers.dart';
+import '../../services/payment_service.dart';
 import '../../services/seed_data.dart';
 import '../../main.dart';
 import '../../models/models.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/carrier_field.dart';
 import '../../widgets/common.dart';
 import '../shell/main_shell.dart' show goTab;
 import '../../widgets/page_header.dart';
@@ -33,16 +35,11 @@ class _PaymentScreenState extends State<BookingPage> {
   final _cvc = TextEditingController();
   final _phone = TextEditingController();
 
-  late SeatTier _tier = widget.event.seatTiers.isNotEmpty
-      ? widget.event.seatTiers.first
-      : SeatTier(
-          label: 'Plein tarif',
-          price: widget.event.price,
-          remaining: widget.event.remaining,
-        );
+  late SeatTier _tier = widget.event.defaultOffer;
   int _seats = 1;
   int _step = 0;
   String _method = kPaymentMethods.first;
+  String _carrier = '';
   bool _paying = false;
   bool _holderPrefilled = false;
   Booking? _result;
@@ -68,8 +65,14 @@ class _PaymentScreenState extends State<BookingPage> {
   bool get _isCard => _method == kPaymentMethods.first;
 
   double get _subtotal => _tier.price * _seats;
-  double get _total => _isCard ? _subtotal + kServiceFee : _subtotal;
-  int get _maxSeats => _tier.remaining.clamp(1, 8);
+  bool get _isFree => _subtotal <= 0;
+  double get _total =>
+      _isCard && !_isFree ? _subtotal + kServiceFee : _subtotal;
+
+  AppEvent get _live =>
+      AppScope.of(context).events.eventById(widget.event.id) ?? widget.event;
+  int get _available => _live.availableIn(_tier.label);
+  int get _maxSeats => _available.clamp(1, kMaxSeatsPerLine);
 
   void _next() {
     if (_step == 1) {
@@ -80,24 +83,63 @@ class _PaymentScreenState extends State<BookingPage> {
     setState(() => _step += 1);
   }
 
-  void _confirm() {
-    setState(() => _paying = true);
-    Future.delayed(const Duration(milliseconds: 900), () {
-      if (!mounted) return;
-      final state = AppScope.of(context);
-      final booking = state.reservations.book(
-        event: widget.event,
-        tier: _tier,
-        seats: _seats,
-        attendeeName: _holder.text.trim().isEmpty
-            ? state.auth.displayName
-            : _holder.text.trim(),
+  void _fail(String message) {
+    setState(() => _paying = false);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: AppColors.danger),
       );
-      setState(() {
-        _paying = false;
-        _result = booking;
-        _step = 2;
-      });
+  }
+
+  Future<void> _confirm() async {
+    final state = AppScope.of(context);
+    // Checked before charging: nobody pays for a seat that is gone.
+    final problem = state.reservations.seatProblem(
+      widget.event.id,
+      _tier.label,
+      _seats,
+      atGate: !_isFree && PaymentService.isAtGate(_method),
+    );
+    if (problem != null) return _fail(problem);
+    setState(() => _paying = true);
+    final tier = _tier;
+    final seats = _seats;
+    final attendee = _holder.text.trim().isEmpty
+        ? state.auth.displayName
+        : _holder.text.trim();
+
+    var status = BookingStatus.confirmed;
+    if (!_isFree) {
+      final outcome = await state.payment.pay(
+        method: _method,
+        amount: _total,
+        cardNumber: _card.text,
+        cardHolder: _holder.text,
+        phone: _phone.text,
+        carrier: _carrier,
+      );
+      if (!mounted) return;
+      if (!outcome.isApproved && !outcome.isAwaitingOnSite) {
+        return _fail(outcome.message);
+      }
+      if (outcome.isAwaitingOnSite) status = BookingStatus.pending;
+    }
+
+    final booking = state.reservations.book(
+      event: widget.event,
+      tier: tier,
+      seats: seats,
+      attendeeName: attendee,
+      status: status,
+    );
+    if (booking == null) {
+      return _fail('Ces places ne sont plus disponibles.');
+    }
+    setState(() {
+      _paying = false;
+      _result = booking;
+      _step = 2;
     });
   }
 
@@ -133,7 +175,7 @@ class _PaymentScreenState extends State<BookingPage> {
                     maxSeats: _maxSeats,
                     onTier: (tier) => setState(() {
                       _tier = tier;
-                      _seats = _seats.clamp(1, tier.remaining.clamp(1, 8));
+                      _seats = _seats.clamp(1, _maxSeats);
                     }),
                     onSeats: (value) => setState(() => _seats = value),
                     subtotal: _subtotal,
@@ -149,6 +191,8 @@ class _PaymentScreenState extends State<BookingPage> {
                       phone: _phone,
                       method: _method,
                       onMethod: (value) => setState(() => _method = value),
+                      carrier: _carrier,
+                      onCarrier: (value) => setState(() => _carrier = value),
                       subtotal: _subtotal,
                       total: _total,
                       isCard: _isCard,
@@ -170,7 +214,7 @@ class _PaymentScreenState extends State<BookingPage> {
             step: _step,
             total: _total,
             busy: _paying,
-            canAdvance: _step == 0 || _tier.remaining > 0,
+            canAdvance: _step == 2 || _available > 0,
             onBack: _step == 1 ? () => setState(() => _step -= 1) : null,
             onNext: _step == 2
                 ? () {
@@ -416,6 +460,7 @@ class _SeatStep extends StatelessWidget {
                 for (final option in event.seatTiers)
                   _TierRow(
                     option: option,
+                    available: event.availableIn(option.label),
                     selected: option.label == tier.label,
                     onSelect: () => onTier(option),
                   ),
@@ -468,7 +513,7 @@ class _SeatStep extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          'Maximum 8 places par commande. Les billets sont nominatifs et '
+          'Maximum $kMaxSeatsPerLine places par commande. Les billets sont nominatifs et '
           'contrôlés à ${event.gateLabel.isEmpty ? 'la billetterie' : event.gateLabel}.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
@@ -480,15 +525,17 @@ class _SeatStep extends StatelessWidget {
 class _TierRow extends StatelessWidget {
   const _TierRow({
     required this.option,
+    required this.available,
     required this.selected,
     required this.onSelect,
   });
 
   final SeatTier option;
+  final int available;
   final bool selected;
   final VoidCallback onSelect;
 
-  bool get _soldOut => option.remaining == 0;
+  bool get _soldOut => available == 0;
 
   @override
   Widget build(BuildContext context) {
@@ -532,7 +579,7 @@ class _TierRow extends StatelessWidget {
                   Text(
                     _soldOut
                         ? 'Complet'
-                        : '${dt(option.price)} • ${option.remaining} restantes',
+                        : '${dt(option.price)} • $available restantes',
                     style: TextStyle(
                       fontSize: 11,
                       color: _soldOut ? AppColors.danger : AppColors.inkSoft,
@@ -653,6 +700,8 @@ class _PaymentStep extends StatelessWidget {
     required this.phone,
     required this.method,
     required this.onMethod,
+    required this.carrier,
+    required this.onCarrier,
     required this.subtotal,
     required this.total,
     required this.isCard,
@@ -667,6 +716,8 @@ class _PaymentStep extends StatelessWidget {
   final TextEditingController phone;
   final String method;
   final ValueChanged<String> onMethod;
+  final String carrier;
+  final ValueChanged<String> onCarrier;
   final double subtotal;
   final double total;
   final bool isCard;
@@ -699,44 +750,45 @@ class _PaymentStep extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 14),
-              Wrap(
-                spacing: 7,
-                runSpacing: 7,
-                children: [
-                  for (final option in kPaymentMethods)
-                    GestureDetector(
-                      onTap: () => onMethod(option),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 11,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: method == option
-                              ? AppColors.primary
-                              : AppColors.surface,
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                          border: Border.all(
+              if (subtotal > 0)
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 7,
+                  children: [
+                    for (final option in kPaymentMethods)
+                      GestureDetector(
+                        onTap: () => onMethod(option),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
                             color: method == option
                                 ? AppColors.primary
-                                : AppColors.hairline,
+                                : AppColors.surface,
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            border: Border.all(
+                              color: method == option
+                                  ? AppColors.primary
+                                  : AppColors.hairline,
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          option,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: method == option
-                                ? Colors.white
-                                : AppColors.ink,
+                          child: Text(
+                            option,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: method == option
+                                  ? Colors.white
+                                  : AppColors.ink,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
-              ),
+                  ],
+                ),
               const SizedBox(height: 16),
               const FieldLabel(
                 label: 'Nom complet du titulaire',
@@ -754,7 +806,12 @@ class _PaymentStep extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              if (isCard) ...[
+              if (subtotal <= 0)
+                Text(
+                  'Événement gratuit : aucun paiement n\'est demandé.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                )
+              else if (isCard) ...[
                 const FieldLabel(
                   label: 'Numéro de carte',
                   required: true,
@@ -853,11 +910,16 @@ class _PaymentStep extends StatelessWidget {
                     hintText: 'XX XXX XXX',
                   ),
                 ),
+                if (PaymentService.isMobileMethod(method)) ...[
+                  const SizedBox(height: 16),
+                  CarrierField(value: carrier, onChanged: onCarrier),
+                ],
                 const SizedBox(height: 12),
                 Text(
                   method == 'Paiement à l\'entrée'
-                      ? 'Vous réglerez sur place au contrôle. EventHub bloque '
-                            'les places pendant 30 minutes.'
+                      ? 'Vous réglerez sur place au contrôle, au plus tard '
+                            '${kGateHoldMargin.inMinutes} minutes avant le début. '
+                            'Passé ce délai, les places sont remises en vente.'
                       : 'Vous recevrez une demande de confirmation sur votre '
                             'compte $method pour valider le paiement.',
                   style: Theme.of(context).textTheme.bodySmall,
@@ -876,7 +938,7 @@ class _PaymentStep extends StatelessWidget {
               ),
               _TotalRow(
                 label: 'Frais de service & billetterie',
-                value: isCard ? dt(kServiceFee) : 'Offerts',
+                value: total > subtotal ? dt(kServiceFee) : 'Offerts',
                 info: true,
               ),
               _TotalRow(label: 'TVA & taxes incluses (19%)', value: 'Inclus'),
@@ -1063,9 +1125,16 @@ class _SuccessStep extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Paiement accepté',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              Text(
+                booking.total <= 0
+                    ? 'Réservation gratuite confirmée'
+                    : booking.status == BookingStatus.pending
+                    ? 'Paiement à régler sur place'
+                    : 'Paiement accepté',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 5),
               Text(
@@ -1111,7 +1180,7 @@ class _PaymentFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = switch (step) {
       0 => 'Continuer vers le paiement',
-      1 => 'Payer ${dt(total)}',
+      1 => total <= 0 ? 'Confirmer la réservation' : 'Payer ${dt(total)}',
       _ => 'Voir mes billets',
     };
 
@@ -1382,13 +1451,27 @@ class TicketCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Payé ${dt(booking.total)}',
+                      booking.total <= 0
+                          ? 'Gratuit'
+                          : booking.status == BookingStatus.pending
+                          ? 'À régler ${dt(booking.total)}'
+                          : 'Payé ${dt(booking.total)}',
                       style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primary,
                       ),
                     ),
+                    if (booking.status == BookingStatus.pending) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        'avant ${timeLabel(event.gateDeadline)}, le jour même',
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: AppColors.warning,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 3),
                     Text(
                       booking.attendeeName,

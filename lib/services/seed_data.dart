@@ -57,9 +57,13 @@ const _expoDesc =
     'tapisserie de Gabès, poterie de Sejnane, cuivre de Kairouan et '
     'créateurs contemporains. Entrée libre, démonstrations en continu.';
 
+/// Account that manages the four seed events of the demo organiser.
+const _demoOrganizer = 'organisateur@eventhub.tn';
+
 final kSeedEvents = <AppEvent>[
   AppEvent(
     id: 'ev-carthage',
+    organizerId: _demoOrganizer,
     title: 'Festival International de Carthage - Soirée Symphonique',
     tagline: 'Concert Symphonique Méditerranéen',
     categoryKey: 'culturel',
@@ -148,6 +152,7 @@ final kSeedEvents = <AppEvent>[
   ),
   AppEvent(
     id: 'ev-beach',
+    organizerId: _demoOrganizer,
     title: "Tournoi d'Été de Beach Soccer - Marsa Classic",
     tagline: '12 équipes · 3 jours de matches',
     categoryKey: 'sportif',
@@ -176,6 +181,7 @@ final kSeedEvents = <AppEvent>[
   ),
   AppEvent(
     id: 'ev-malouf',
+    organizerId: _demoOrganizer,
     title: 'Concert de Musique Andalousoue & Malouf',
     tagline: 'Ensemble El Felleja',
     categoryKey: 'traditionnel',
@@ -232,6 +238,7 @@ final kSeedEvents = <AppEvent>[
   ),
   AppEvent(
     id: 'ev-gala',
+    organizerId: _demoOrganizer,
     title: "Gala Caritatif de l'Espoir",
     tagline: 'Dîner solidaire au profit des écoles du Kef',
     categoryKey: 'divertissement',
@@ -243,6 +250,7 @@ final kSeedEvents = <AppEvent>[
     price: 60,
     capacity: 260,
     sold: 100,
+    held: 2,
     rating: 4.7,
     reviewCount: 41,
     description: _galaDesc,
@@ -344,10 +352,19 @@ final kSeedEvents = <AppEvent>[
   ),
 ];
 
+/// Owner of the seed tickets, reviews and favourites: the demo member account.
+const _demoMember = 'moomen@eventhub.tn';
+
+/// Favourite event ids by account email.
+const kSeedFavourites = <String, Set<String>>{
+  _demoMember: {'ev-malouf'},
+};
+
 final kSeedBookings = <Booking>[
   Booking(
     id: 'bk-carthage',
     ref: 'EVN-2026-CART',
+    ownerEmail: _demoMember,
     eventId: 'ev-carthage',
     tierLabel: '2 places (Grande Supérieure)',
     seats: 2,
@@ -360,8 +377,10 @@ final kSeedBookings = <Booking>[
   Booking(
     id: 'bk-beach',
     ref: 'EVN-2026-MARS',
+    ownerEmail: _demoMember,
     eventId: 'ev-beach',
     tierLabel: '1 place (Accès VIP Lounge)',
+    tier: 'Accès VIP Lounge',
     seats: 1,
     total: 45,
     status: BookingStatus.validated,
@@ -372,8 +391,10 @@ final kSeedBookings = <Booking>[
   Booking(
     id: 'bk-gala',
     ref: 'EVN-2026-GALA',
+    ownerEmail: _demoMember,
     eventId: 'ev-gala',
     tierLabel: '2 places (Table partenaire)',
+    tier: 'Table partenaire',
     seats: 2,
     total: 240,
     status: BookingStatus.pending,
@@ -384,8 +405,10 @@ final kSeedBookings = <Booking>[
   Booking(
     id: 'bk-malouf-past',
     ref: 'EVN-2025-MALOUF',
+    ownerEmail: _demoMember,
     eventId: 'ev-malouf',
     tierLabel: '2 places (Jardin)',
+    tier: 'Jardin',
     seats: 2,
     total: 60,
     status: BookingStatus.validated,
@@ -396,6 +419,7 @@ final kSeedBookings = <Booking>[
   Booking(
     id: 'bk-sahel-past',
     ref: 'EVN-2025-SAH3L',
+    ownerEmail: _demoMember,
     eventId: 'ev-nuit-du-sahel',
     tierLabel: '3 places (Accès libre)',
     seats: 3,
@@ -408,6 +432,7 @@ final kSeedBookings = <Booking>[
   Booking(
     id: 'bk-trail-past',
     ref: 'EVN-2025-TRA1L',
+    ownerEmail: _demoMember,
     eventId: 'ev-trail-dorsale',
     tierLabel: '1 place (42 km)',
     seats: 1,
@@ -459,7 +484,7 @@ final kSeedReviews = <Review>[
   Review(
     id: 'rv-mine-beach',
     eventId: 'ev-beach',
-    author: 'Yassine B.',
+    author: 'Yassine S.',
     rating: 4,
     body:
         'Superbe ambiance estivale au bord de l\'eau ! Les matchs étaient '
@@ -469,12 +494,12 @@ final kSeedReviews = <Review>[
     createdAt: _at(-2, 16, 20),
     themes: ['Ambiance', 'Accès & Logistique'],
     helpful: 9,
-    isMine: true,
+    ownerEmail: _demoMember,
   ),
   Review(
     id: 'rv-mine-malouf',
     eventId: 'ev-malouf',
-    author: 'Yassine B.',
+    author: 'Yassine S.',
     rating: 5,
     body:
         'Le rendez-vous d\'El Felleja Ezzahra à Sidi Bou Saïd est magique au '
@@ -482,7 +507,7 @@ final kSeedReviews = <Review>[
     createdAt: _at(-132, 23, 5),
     themes: ['Son & Acoustique', 'Lieu d\'exception'],
     helpful: 31,
-    isMine: true,
+    ownerEmail: _demoMember,
   ),
   Review(
     id: 'rv-derby',
@@ -643,14 +668,6 @@ final kSeedReviews = <Review>[
   ),
 ];
 
-/// Events the signed-in account manages as organiser.
-const kOrganizerEventIds = <String>[
-  'ev-carthage',
-  'ev-beach',
-  'ev-malouf',
-  'ev-gala',
-];
-
 const kReviewThemes = <String>[
   'Organisation parfaite',
   'Son & Acoustique',
@@ -668,6 +685,9 @@ const kPaymentMethods = <String>[
   'GDA',
   'Paiement à l\'entrée',
 ];
+
+/// Operators accepted by the mobile payments (Konnect, GDA).
+const kMobileCarriers = <String>['Ooredoo', 'Orange', 'Tunisie Telecom'];
 
 const kTicketTypes = <String>[
   'Plein tarif',
